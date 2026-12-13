@@ -18,20 +18,24 @@ export const track=()=>DB.tracks?.[S.track]
 export const trainKey=k=>normal(k).replaceAll('贛','赣').replaceAll('臺','台').replaceAll('鐵','铁').replaceAll('線','线').replaceAll('廣','广').replaceAll('滬','沪')
 export const stationTerm=q=>trainKey(q).replace(/(火车站|铁路车站|高铁站|铁路枢纽|车站|站|駅|市|station)$/u,'')||trainKey(q)
 const canon=(n)=>n.replace('高速线','高铁').replace(/^(.*?)线$/,'$1铁路')
-export const regionTracks=()=>hub.tracks.map(i=>DB.tracks[i]).filter(Boolean)
+export const regionTracks=()=>hub.tracks.map(i=>DB.quickHub?.[i]||DB.tracks?.[i]).filter(Boolean)
 export const inHub=s=>hub.stops.includes(s)||s===15316
 export const span=s=>bnd(s.map(i=>DB.stops[i].slice(2,4)))
 const add=(m,k,v)=>{if(m.has(k))m.get(k).push(v);else m.set(k,[v])}
 export async function loadTracks(){
  if(DB.tracks)return DB.tracks
- if(!DB.networkIndex)DB.networkIndex=Promise.all([pull('trackindex'),pull('waynames'),pull('routestops'),loadStops()]).then(([rows,names,runs])=>{
+ if(!DB.networkIndex)DB.networkIndex=Promise.all([pull('trackindex'),pull('waynames'),pull('routestops'),loadStops()]).then(async ([rows,names,runs])=>{
   DB.waynames=names;DB.nearRail=new Map();DB.nearRoute=new Map();DB.byName=new Map()
-  DB.tracks=rows.map(([n,tag,address,st],id)=>{
+  const built=new Array(rows.length)
+  for(let id=0;id<rows.length;id++){
+   const [n,tag,address,st]=rows[id]
    const name=alias[id]?.[0]||names[n],alt=alias[id]?.[1]||canon(name)
    const item={id,name,n,tag,address,st,index:trainKey([name,names[n],alt,kindName[tag]].join(' '))}
    for(const i of st)add(DB.nearRail,i,id)
-   add(DB.byName,n,id);return item
-  })
+   add(DB.byName,n,id);built[id]=item
+   if(id%1200===1199)await(globalThis.scheduler?.yield?.()||new Promise(r=>setTimeout(r,0)))
+  }
+  DB.tracks=built
   runs.forEach((ids,i)=>{for(const id of ids)add(DB.nearRoute,id,i)})
   return DB.tracks
  }).catch(e=>{DB.networkIndex=null;throw e})
@@ -51,7 +55,24 @@ async function loadShape(v){
  const dx=v.b[2]-v.b[0],dy=v.b[3]-v.b[1],h=dx>dy
  v.sorted=[...v.st].sort((a,b)=>h?DB.stops[a][2]-DB.stops[b][2]:DB.stops[b][3]-DB.stops[a][3])
 }
+async function localHub(){
+ if(DB.quickHub)return
+ const [rows,local]=await pull('slices/hub')
+ for(const [i,p] of local)if(!DB.stops[i])DB.stops[i]=p
+ const list={}
+ for(const [key,[n,tag,address,st,raw,lines]] of Object.entries(rows)){
+  DB.waynames??=[];DB.waynames[n]=raw
+  const id=+key,parts=lines.map(g=>{const p=decode(g);return {p,b:bnd(p)}})
+  const name=alias[id]?.[0]||raw
+  list[id]={id,n,tag,address,st,name,parts,b:bnd(parts.map(o=>o.b))}
+ }
+ DB.quickHub=list
+}
 export async function prepareTracks(next){
+ if(next.hub&&location.protocol!=='file:'){
+  Object.assign(next,areaFor(hub.code))
+  try{await localHub();return}catch{}
+ }
  await loadTracks()
  if(next.hub){
   Object.assign(next,areaFor(hub.code))
@@ -69,7 +90,7 @@ export async function prepareTracks(next){
 }
 export function associated(s,q){
  const routes=new Map(),tracks=new Map(),term=stationTerm(q)
- if(!DB.tracks||!term||term.length<2)return {routes,tracks}
+ if(!DB.tracks||!DB.stopIndex||!term||term.length<2)return {routes,tracks}
  const exact=new Set(),specific=/(?:站|駅|station)$/.test(q)
  const focal=DB.cities.find(z=>trainKey(z.n)===term||trainKey(z.en)===term)
  for(let i=0;i<DB.stopIndex.length;i++){
@@ -154,4 +175,3 @@ export function drawTracks(atlas){
   if(A.settings.names||main)atlas.label(a[0],p,{item,size:main?15:small()?11.6:12.5,bold:main?780:650,ink:main?'#972620':'#24415f',gap:main?11:7,dir:i===15282?['l','t','b','r']:['r','l','t','b']})
  }
 }
-

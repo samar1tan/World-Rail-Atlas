@@ -453,9 +453,9 @@ export const milestones={
 // Pairs are present-day examples related to each corridor, using book-local IDs.
 // Historical endpoints may differ from the names or platforms in today's sample.
 export const presentPairs={
- RU:[0,135],DE:[649,835],ZA:[524,515],AU:[598,583],IT:[954,1167],
- PL:[497,584],ES:[4,9],CH:[448,462],KR:[245,249],AT:[1040,326],
+ RU:[0,135],DE:[649,835],ZA:[524,515],AU:[598,583],IT:[1194,1389],
+ PL:[497,584],ES:[4,9],CH:[448,462],KR:[245,249],AT:[25,50],
  HK:[126,118],TW:[102,93],LA:[0,9],LA2:[10,9],VN:[7,30],TH:[65,100],
- NL:[17,50],NO:[66,136],SE:[127,128],BE:[17,9],FI:[0,4],CZ:[270,586],
- RO:[159,336],TR:[325,210],NZ:[50,60]
+ NL:[26,29],NO:[15,0],SE:[127,128],BE:[17,9],FI:[0,8],CZ:[827,1043],
+ RO:[159,336],TR:[325,210],NZ:[63,47]
 }

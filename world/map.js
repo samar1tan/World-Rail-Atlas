@@ -1,5 +1,6 @@
+import {visibleCells,paintCells,localDrawReady} from './stream.js'
 import {track,hub,span,drawTracks,drawStationLines} from './tracks.js'
-import {$,$$,A,S,DB,C,types,esc,small,reduced,clamp,fmt,cn,belongs,covers,act,opn,continent,icon,btn,decode,bnd,length,distance,intersect,inBox,decodeMap,visible,color,selected,tr,tr2,town,urban,local,inEra,mActive,loadStops,areaList,pull,around,defer,asynccatch,D,EARTH} from './core.js'
+import {$,$$,A,S,DB,C,types,esc,small,reduced,clamp,fmt,cn,belongs,covers,act,opn,continent,icon,btn,decode,bnd,length,distance,intersect,inBox,decodeMap,decodeCoast,visible,color,selected,tr,tr2,town,urban,local,inEra,mActive,loadStops,areaList,pull,around,defer,asynccatch,D,EARTH} from './core.js'
 import {plans,events} from './content.js'
 import {Globe} from './globe.js'
 import {StreetLayer} from './street.js'
@@ -29,13 +30,16 @@ export class Atlas{
   this.street=new StreetLayer(()=>this.mark())
   this.bind()
   this.resize(true)
-  for(const k of ['vista','mesh0','mesh1','mesh2'])this.image(k)
+  if(A.settings.relief)this.image('vista')
+  if(A.settings.mesh)this.image('mesh0')
   new ResizeObserver(()=>{if(this.width!==this.canvas.clientWidth||this.height!==this.canvas.clientHeight)this.resize()}).observe($('#earth'))
  }
  image(k){
   if(this.images[k])return
   const im=this.images[k]=new Image()
   im.onload=()=>{this.globe.invalid=true;this.mark()}
+  im.decoding='async'
+  im.addEventListener('error',()=>{this.imageRetries??={};if(!this.imageRetries[k]){this.imageRetries[k]=true;setTimeout(()=>{delete this.images[k];this.image(k)},790)}},{once:true})
   im.src='./world/'+k+'.webp'
  }
  mark(){
@@ -44,7 +48,7 @@ export class Atlas{
  }
  touch(){
   this.busy=true;$('#hint').hidden=true
-  defer('settle',()=>{this.busy=false;this.mark()},145)
+  defer('settle',()=>{this.busy=false;this.mark()},164)
   this.mark()
  }
  frame(){
@@ -195,6 +199,7 @@ export class Atlas{
    if(this.pointers.size>=2){
     let [a,b]=[...this.pointers.values()]
     this.pinch=distance(a,b);this.grab.moved=true
+    this.held=this.reverse((a[0]+b[0])/2,(a[1]+b[1])/2)
    }
    this.hover=null;$('#hint').hidden=true
   })
@@ -209,7 +214,10 @@ export class Atlas{
    const d=this.grab
    if(this.pointers.size===2){
     const [a,b]=[...this.pointers.values()],v=distance(a,b)
-    this.zoom(v/Math.max(this.pinch,1),[(a[0]+b[0])/2,(a[1]+b[1])/2]);this.pinch=v
+    const x=(a[0]+b[0])/2,y=(a[1]+b[1])/2,f=v/Math.max(this.pinch,1)
+    if(!S.globe&&this.held){this.cam.s=clamp(this.cam.s*f,this.framebox.lo*.9,38000);this.anchor(this.held,x,y);this.touch()}
+    else this.zoom(f,[x,y])
+    this.pinch=v
     return
    }
    if(!d||distance(p,d.p)<4&&!d.moved)return
@@ -227,6 +235,7 @@ export class Atlas{
    }
    el.style.cursor='grab';this.grab=null
    if(!g?.moved&&e.type==='pointerup'&&distance(g.p,p)<6){
+    if(this.moving){this.busy=false;this.paint()}
     const items=this.pick(p,e.pointerType!=='mouse')
     this.hover=null;$('#hint').hidden=true
     if(items.length)A.mapClick(items,p)
@@ -262,7 +271,7 @@ export class Atlas{
    const x0=f.mx+(-180-x)*s
    c.drawImage(img,x0,u,s*360,a)
   }else{
-   const dy=2
+   const dy=this.moving?6:2
    for(let top=Math.max(0,u);top<Math.min(this.height,u+a)-.01;top+=dy){
     const h=Math.min(u+a-top,dy),lat=85-170*(top-u+h*.5)/a,ratio=1-this.k*lat*lat
     c.drawImage(img,0,(top-u)*img.height/a,img.width,h*img.height/a,f.mx+(-180-x)*s*ratio,top,s*360*ratio,h+.44)
@@ -275,11 +284,15 @@ export class Atlas{
   const grad=c.createLinearGradient(0,0,this.width*.17,this.height)
   grad.addColorStop(0,'#c4e2ed');grad.addColorStop(.54,'#d4edf3');grad.addColorStop(1,'#bedfeb')
   c.fillStyle=grad;c.fillRect(0,0,this.width,this.height)
-  if(s>15&&!this.images.relief)this.image('relief')
+  if(A.settings.relief&&!this.images.vista)this.image('vista')
+  if(A.settings.mesh&&!this.images.mesh0)this.image('mesh0')
+  if(A.settings.ng&&!this.images.mesh1)this.image('mesh1')
+  if(A.settings.du&&!this.images.mesh2)this.image('mesh2')
+  if(s>15&&A.settings.relief&&!this.moving&&!this.images.relief)this.image('relief')
   if(s>14&&!DB.detail&&!this.moving&&!this.detailPending){
-   this.detailPending=true;pull('shores').then(p=>{DB.detail=decodeMap(p);this.mark()}).catch(()=>this.detailPending=false)
+   this.detailPending=true;pull('shores').then(decodeCoast).then(p=>{DB.detail=p;this.mark()}).catch(()=>this.detailPending=false)
   }
-  const land=(s>=15&&DB.detail)||DB.land
+  const land=(s>=15&&(!this.moving||s>350)&&DB.detail)||DB.land
   this.geos=land.countries
   const all=new Path2D(),one=new Path2D(),two=new Path2D(),lakes=new Path2D(),water=new Path2D()
   const add=(o,path,close=true)=>{
@@ -353,7 +366,10 @@ export class Atlas{
   if(S.year<2026||![A.settings.mesh,A.settings.ng,A.settings.du].some(Boolean))return
   const mode=tr()||town()||S.hub||track()?0:1
   let detailed=false
-  if(s>=45&&!this.moving){
+  if(this.currentCells!==null){
+   detailed=paintCells(this,this.currentCells,[A.settings.mesh,A.settings.ng,A.settings.du],!mode||S.keep.length||S.op)
+  }
+  if(this.currentCells===null&&s>=45&&!this.moving){
    for(const [k,b] of Object.entries(DB.rail)){
     if(!intersect(this.view,b))continue
     if(DB.maps[k]===undefined){
@@ -362,7 +378,7 @@ export class Atlas{
     }
    }
   }
-  if(s>=45){
+  if(this.currentCells===null&&s>=45&&!this.moving){
    detailed=true
    for(const [k,b] of Object.entries(DB.rail)){
     if(!intersect(this.view,b))continue
@@ -392,7 +408,7 @@ export class Atlas{
     }
    }
   }
-  if(!detailed&&s<160){
+  if(!detailed&&s<(this.currentCells===null?160:240)){
    if(A.settings.mesh)this.tex('mesh0',S.year<2026?.12:S.keep.length||S.cross||S.op||town()||tr()?.32:s<8?.75:.72)
    if(A.settings.ng)this.tex('mesh1',1)
    if(A.settings.du)this.tex('mesh2',1)
@@ -465,8 +481,21 @@ export class Atlas{
   }
   const inBounds=t=>intersect(this.view,t.bnd),all=DB.routes
   const sorted=all.filter(t=>inBounds(t)&&visible(t,yr))
-  if(s>20&&!this.moving&&!DB.ready&&!DB.warming){
-   DB.warming=true;pull('journeys').then(res=>{DB.ready=res;this.mark()}).catch(()=>DB.warming=false)
+  if(s>88&&!this.moving&&!DB.ready&&!DB.warming){
+   if(localDrawReady()&&sorted.length<=104){
+    const needed=new Set(sorted.filter(t=>!t.detail).map(t=>Math.floor(t.id/40)))
+    if(needed.size<=5)for(const j of needed){
+     const waiting=DB.waiting??=new Set()
+     if(waiting.has(j))continue
+     waiting.add(j)
+     pull('slices/j'+j).then(([rows])=>{
+      rows.forEach(([path],k)=>{DB.routes[j*40+k].detail=decode(path,100000)})
+      this.mark()
+     }).catch(()=>waiting.delete(j))
+    }
+   }else if(!localDrawReady()){
+    DB.warming=true;pull('journeys').then(res=>{DB.ready=res;this.mark()}).catch(()=>DB.warming=false)
+   }
   }
   let width=S.globe?1.65:clamp(1.1+(s-2)*.023,1.15,3.65)
   if(S.keep.length||S.cross||S.op||S.versus)width+=.65
@@ -477,8 +506,8 @@ export class Atlas{
    c.globalAlpha=1
   }
   sorted.sort((a,b)=>b.groups[S.axis]-a.groups[S.axis]||b.k-a.k||b.km-a.km)
-  const final=sorted.map(t=>{if(s>21&&DB.ready&&!t.detail)t.detail=decode(DB.ready[t.id][0],100000);return s>21&&t.detail?t.detail:t.points})
-  if(s>12||S.keep.length||S.op||S.cross||S.versus){
+  const final=sorted.map(t=>{if(s>21&&DB.ready&&!t.detail&&!this.moving)t.detail=decode(DB.ready[t.id][0],100000);return s>21&&t.detail&&(!this.moving||s>600)?t.detail:t.points})
+  if(!this.moving&&(s>12||S.keep.length||S.op||S.cross||S.versus)){
    c.globalAlpha=.8
    for(let i=0;i<sorted.length;i++)this.drawPath(final[i],'#fff',width+2.05)
    c.globalAlpha=1
@@ -565,25 +594,42 @@ export class Atlas{
   if(S.hub||track()||town()||S.year===3000)return
   const isTr=!!tr()
   const allWorld=heart()&&this.onWorld
-  if(S.year>=2026&&A.settings.stations&&!S.globe&&(s>=108||S.stop>=0)){
-   if(!DB.grid){if(!this.moving)loadStops().then(()=>this.mark()).catch(()=>{})}
+  if(!this.moving&&A.settings.names&&s>6&&!DB.locations&&!DB.placesLoading){
+   DB.placesLoading=true;pull('locations').then(p=>{DB.locations=p;this.mark()}).catch(()=>DB.placesLoading=false)
+  }
+  if(!this.moving&&S.year>=2026&&A.settings.stations&&!S.globe&&(s>=108||S.stop>=0)){
+   if(this.currentCells===null&&!DB.grid){if(!this.moving)loadStops().then(()=>this.mark()).catch(()=>{})}
    else{
     const ids=[]
     let [x1,y1,x2,y2]=this.view
-    if(s>=90)for(let a=Math.floor(x1);a<=x2;a++)for(let b=Math.floor(y1);b<=y2;b++){
+    if(this.currentCells!==null){
+     for(const cell of this.currentCells)for(const i of cell.ids){
+      const row=DB.stops[i]
+      if(row&&inBox(row[2],row[3],this.view))ids.push(i)
+     }
+    }else if(s>=90)for(let a=Math.floor(x1);a<=x2;a++)for(let b=Math.floor(y1);b<=y2;b++){
      const group=DB.grid.get(a+400*b)
      if(group)for(const i of group)if(inBox(DB.stops[i][2],DB.stops[i][3],this.view))ids.push(i)
     }
     if(S.stop>=0&&!ids.includes(S.stop))ids.push(S.stop)
     ids.sort((a,b)=>(b===S.stop)-(a===S.stop))
-    const busy=[]
+    const busy=new Map()
     for(const i of ids){
      const q=DB.stops[i],p=P(q[2],q[3])
      if(!this.valid(p,4))continue
      const main=i===S.stop
-     if(!main&&s<390&&busy.some(v=>distance(v,p)<6))continue
      if(isTr&&s<660)continue
-     if(!main)busy.push(p)
+     if(!main&&s<390){
+      const k=Math.floor(p[0]/6)+Math.floor(p[1]/6)*8192
+      let collision=false
+      for(let dy=-8192;dy<=8192&&!collision;dy+=8192)for(let dx=-1;dx<=1&&!collision;dx++){
+       const set=busy.get(k+dx+dy)
+       if(set)for(const other of set)if((other[0]-p[0])**2+(other[1]-p[1])**2<36){collision=true;break}
+      }
+      if(collision)continue
+      if(!busy.has(k))busy.set(k,[])
+      busy.get(k).push(p)
+     }
      this.dot(p,{key:'stop',id:i},main?'#e03932':'#40627b',main?6.5:clamp(s*.0034,1.65,4.3),WHITE,main?3:1.36,main)
      if(main||A.settings.names&&s>210&&this.boxes.length<(isTr?55:150))this.label(q[0],p,{size:main?15:12.4,ink:main?'#bc332e':'#34516a',gap:main?10:5,item:{key:'stop',id:i}})
     }
@@ -614,7 +660,7 @@ export class Atlas{
     }
    }
   }
-  if(DB.locations&&!S.globe&&!S.versus&&s>6.5&&s<950&&!allWorld){
+  if(!this.moving&&DB.locations&&!S.globe&&!S.versus&&s>6.5&&s<950&&!allWorld){
    const threshold=clamp(18000000/(s**1.5),1000,900000)
    let n=0
    for(const [name,en,code,x,y,pop] of DB.locations){
@@ -662,6 +708,8 @@ export class Atlas{
   c.setTransform(this.dpr,0,0,this.dpr,0,0)
   c.lineJoin='round';c.lineCap='round';c.globalAlpha=1
   this.boxes=[];this.paths=[];this.hits=[];this.rails=[]
+  const cfg=A.settings
+  this.currentCells=visibleCells(this,!S.globe&&S.year===2026&&!S.hub&&!town()&&S.track<0&&(cfg.mesh||cfg.ng||cfg.du||cfg.stations))
   if(S.globe){this.globe.draw(c,this,this.moving);$('#streetCredit').hidden=true;this.geos=DB.land.countries}
   else this.geography()
   if(S.compare){

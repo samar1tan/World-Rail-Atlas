@@ -78,7 +78,7 @@ export class RailMap{
    fetchData('tracks').then(tr=>{tr.forEach((p,i)=>{db.l[i].fine=p.map(decode);db.l[i].dpath=pathOf(db.l[i].fine)});this.render()}).catch(()=>{});
    fetchData('islands').then(d=>{this.landHi=landPaths(d);this.render()}).catch(()=>{});
   };
-  setTimeout(this.fineInit,900)
+  if(this.scale>220)this.fineInit()
  }
  resize(force){
   const w=this.el.clientWidth,h=this.el.clientHeight,d=Math.min(window.devicePixelRatio||1,2.5);
@@ -228,7 +228,7 @@ export class RailMap{
   this.updateCamera();
   this.viewport=bounds([[0,0],[w,0],[w,h],[0,h]].map(x=>this.unpix(x)));
   this.interacting=this.moving||this.userBusy;
-  if(k>200&&!this.fineStarted)this.fineInit?.();
+  if(k>200&&!this.interacting&&!this.fineStarted)this.fineInit?.();
   this.visible=[];this.hitPoints=[];this.boxes=[];
   g.setTransform(this.dpr,0,0,this.dpr,0,0);
   const ocean=g.createLinearGradient(0,0,w*.7,h);
@@ -249,7 +249,7 @@ export class RailMap{
   if(typeof this.post==='function')this.post();
  }
  drawLand(){
-  const g=this.g,k=this.scale,s=this.s,{world,jp,groups,lakes,rivers}=k>220&&this.landHi?this.landHi:this.land;
+  const g=this.g,k=this.scale,s=this.s,{world,jp,groups,lakes,rivers}=k>220&&this.landHi&&(!this.interacting||k>1400)?this.landHi:this.land;
   g.save();this.geoTransform();
   let [a,b,c,d]=this.viewport;
   if(k<400){

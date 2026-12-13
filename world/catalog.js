@@ -34,6 +34,7 @@ export function prepare(cc,data){
  const byTrack=s.map(()=>[]),byLine=s.map(()=>[]),byTrain=s.map(()=>[]),stationMap=new Map(),reg=new Map(),comp=new Map(),regions=new Map(),ops=new Map(),types=new Map(),no=new Map(),link=new Map()
  const si=s.map((u,i)=>{
   const a=[simple(u[0]),simple(u[1]),simple(u[2]),simple(data.s[i][0])]
+  if(data.aliasTo?.[i]!=null)return a
   app(reg,u[4],i);app(comp,u[3],i)
   if(u[7]>=0)stationMap.set(u[7],i)
   return a
@@ -66,7 +67,7 @@ export function prepare(cc,data){
   for(const [b,a] of ops)comp.set(b,[...new Set(a.flatMap(i=>l[i][2]))])
  }else for(const [b,a] of comp)if(!ops.has(b))ops.set(b,[])
  const hits=byLine.map((ls,i)=>Math.min(byTrain[i].length,460)*.35+ls.length*2+Math.min(7,ls.filter(k=>l[k][1]===0).length)*3)
- const priority=s.map((_,i)=>i).sort((i,j)=>hits[j]-hits[i]||i-j)
+ const priority=s.map((_,i)=>i).filter(i=>data.aliasTo?.[i]==null).sort((i,j)=>hits[j]-hits[i]||i-j)
  const sortKeys=m=>[...m.keys()].sort((a,b)=>m.get(b).length-m.get(a).length||a.localeCompare(b,'zh'))
  return {...data,cc,cn,s,l,t,si,li,ti,wi,byTrack,reg,regions,link,comp,ops,types,no,byLine,byTrain,priority,stationMap,hits,gs:sortKeys(reg),bs:sortKeys(ops),ks:[...types.keys()].sort((a,b)=>a-b)}
 }
@@ -92,7 +93,7 @@ export function searchBook(d,raw,scope=''){
  if(!scope||scope==='s'||scope==='l'||scope==='t'){
   for(const j of d.priority){
    const [n,c,a,o]=d.si[j]
-   const exact=q===n||q===o||q===a||c===q||q.length===3&&d.s[j][1].toLowerCase().split('.').includes(q)
+   const exact=q===n||q===o||q===a||d.cn&&d.s[j][2].split(' ').some(v=>v&&simple(v)===q)||c===q||q.length===3&&d.s[j][1].toLowerCase().split('.').includes(q)
    const score=exact?-5:n.startsWith(q)||a.startsWith(q)||n===query?3:n.includes(q)||a.includes(q)||c.includes(q)&&len>1?14:100
    if(score===100)continue
    if(!scope||scope==='s')put('s',j,score)
@@ -103,7 +104,7 @@ export function searchBook(d,raw,scope=''){
  if(scope==='t')for(const i of new Set(fresh))put('t',i,7)
  if(!scope||scope==='l'){
   d.li.forEach(([m,n,a,alias],i)=>{
-   const score=q===m||q===n||alias.split(' ').includes(qline)?-9:m.startsWith(q)||n.startsWith(q)?2:n.includes(q)||m.includes(q)||a.includes(q)||alias.includes(qline)?10:31
+   const score=d.cn&&['赣州','赣州市','赣州铁路','赣州枢纽','ganzhou'].includes(q)&&a.includes('赣州枢纽')?1:q===m||q===n||alias.split(' ').includes(qline)?-9:m.startsWith(q)||n.startsWith(q)?2:n.includes(q)||m.includes(q)||a.includes(q)||alias.includes(qline)?10:31
    const r=Math.min(score,via.get(i)??31)
    if(r<31)put('l',i,r)
   })

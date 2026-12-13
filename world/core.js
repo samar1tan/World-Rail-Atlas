@@ -71,8 +71,15 @@ export function measured(p){
 export const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 export const eta=s=>s.replace(/ 时 ?/g,'小时').replace(/ 分/g,'分').replace(/ 天/g,'天')
 const promises={}
+const nextTask=()=>globalThis.scheduler?.yield?.()||new Promise(resolve=>setTimeout(resolve,0))
 export async function unpack(name){
- const r=await fetch('./world/'+name+'.bin')
+ for(let attempt=0;attempt<2;attempt++){
+  try{return await readFilePart(name)}
+  catch(e){if(attempt||typeof location==='undefined'||location.protocol==='file:')throw e;await new Promise(r=>setTimeout(r,320))}
+ }
+}
+async function readFilePart(name){
+ const r=await fetch('./world/'+name+'.bin',globalThis.AbortSignal?.timeout?{signal:AbortSignal.timeout(19000)}:{})
  if(!r.ok)throw Error(name+' '+r.status)
  const stream=r.body.pipeThrough(new DecompressionStream('gzip'))
  return new Response(stream).json()
@@ -85,6 +92,25 @@ export function decodeMap(pack){
  const make=s=>{const p=decode(s);return {p,b:bnd(p)}}
  const countries=Object.entries(pack.p).map(([c,p])=>({c,parts:p.map(make)}))
  return {countries,lakes:pack.l.map(make),water:pack.w.map(make)}
+}
+export async function decodeCoast(pack){
+ let count=0
+ async function group(parts){
+  const items=[]
+  for(const s of parts){
+   const p=decode(s)
+   items.push({p,b:bnd(p)})
+   count+=s.length
+   if(count>78000){count=0;await nextTask()}
+  }
+  return items
+ }
+ const countries=[]
+ for(const [c,raw] of Object.entries(pack.p)){
+  const parts=await group(raw)
+  countries.push({c,parts})
+ }
+ return {countries,lakes:await group(pack.l),water:await group(pack.w)}
 }
 export async function initData(){
  let [world,routes,cities,land]=await Promise.all(['world','trips','towns','land'].map(pull))
@@ -133,15 +159,19 @@ export const cardName=()=>S.hub?'赣州铁路枢纽':DB.tracks?.[S.track]?.name|
 export const mapOnly=()=>!S.hub&&S.track<0&&S.r<0&&S.u<0&&S.stop<0&&S.plan<0&&!S.versus
 export function loadStops(){
  if(DB.stopPromise)return DB.stopPromise
- DB.stopPromise=pull('stops').then(res=>{
+ DB.stopPromise=pull('stops').then(async res=>{
   DB.stops=res
-  DB.stopIndex=res.map((p,i)=>{
-   const c=p[1];if(!DB.stopByCo.has(c))DB.stopByCo.set(c,[i,i])
-   DB.stopByCo.get(c)[1]=i
-   return normal(p[0]+' '+(p[4]||''))
-  })
-  DB.grid=new Map()
-  res.forEach((p,i)=>{const k=Math.floor(p[2])+400*Math.floor(p[3]);if(!DB.grid.has(k))DB.grid.set(k,[]);DB.grid.get(k).push(i)})
+  const grid=new Map(),index=new Array(res.length),groups=new Map()
+  for(let i=0;i<res.length;i++){
+   const p=res[i],c=p[1],k=Math.floor(p[2])+400*Math.floor(p[3])
+   if(!groups.has(c))groups.set(c,[])
+   groups.get(c).push(i)
+   if(!grid.has(k))grid.set(k,[])
+   grid.get(k).push(i)
+   index[i]=normal(p[0]+' '+(p[4]||''))
+   if(i%4200===4199)await nextTask()
+  }
+  Object.assign(DB,{grid,stopIndex:index,stopByCo:groups})
   return res
  }).catch(e=>{DB.stopPromise=null;throw e})
  return DB.stopPromise
@@ -170,8 +200,19 @@ export async function loadCity(v){
 }
 export async function tripData(t){
  if(!t||t.way)return t?.way
- const [a]=await Promise.all([pull('journeys'),loadStops()])
- const [p,e,st]=a[t.id]
+ let data
+ if(location.protocol!=='file:'){
+  try{
+   const [a,refs]=await pull('slices/j'+Math.floor(t.id/40))
+   for(const [id,v] of refs)if(!DB.stops[id])DB.stops[id]=v
+   data=a[t.id%40]
+  }catch{}
+ }
+ if(!data){
+  const [all]=await Promise.all([pull('journeys'),loadStops()])
+  data=all[t.id]
+ }
+ const [p,e,st]=data
  t.way={...measured(decode(p,100000)),e,st}
  return t.way
 }

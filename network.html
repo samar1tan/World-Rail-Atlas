@@ -8,10 +8,11 @@
 <title>铁路分册 · 世界铁道图鉴</title>
 <meta name="description" content="沿线逐站巡游，切换线路、地区与运营方，从站点查询收录的列车停站记录。">
 <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+<link rel="modulepreload" href="./assets/bundle-network-a9d437290a74.js" fetchpriority="high">
 <link rel="preload" href="./assets/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./world/atlas.css">
-<link rel="stylesheet" href="./world/notebook.css">
-<link rel="stylesheet" href="./world/links.css">
+<link rel="stylesheet" href="./world/atlas.css?v=b1b413903715">
+<link rel="stylesheet" href="./world/notebook.css?v=dd2453771288">
+<link rel="stylesheet" href="./world/links.css?v=df906a53d75b">
 </head>
 <body class="notebook">
 <header class="bar">
@@ -36,6 +37,7 @@
 </main>
 <dialog id="chapdlg" aria-labelledby="pophead"></dialog><div id="flash" role="status"></div>
 <div id="boot"><img src="./assets/mark.svg" width="54" height="54" alt=""><b>正在连接车站…</b><div class="rolling"></div></div>
-<script type="module" src="./world/notebook.js"></script>
+<script type="module">
+if(!(globalThis.oldJapanLink?.())){try{await import("./assets/bundle-network-a9d437290a74.js")}catch{try{await import("./world/notebook.js")}catch{const b=document.getElementById("boot");if(b){b.textContent=navigator.language.startsWith("zh")?"暂时无法连接图鉴，请刷新重试。":"Could not load the atlas. Please reload the page.";const r=document.createElement("button");r.textContent="↻";r.onclick=()=>location.reload();b.append(r)}}}}</script>
 </body>
 </html>

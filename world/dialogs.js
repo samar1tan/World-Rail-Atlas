@@ -28,6 +28,12 @@ const searchTitle={volumes:'铁路分册',track:'铁路区段检索',all:'搜索
 let metroPromise
 async function searchData(){
  if(metroPromise)return metroPromise
+ if(location.protocol!=='file:'){
+  metroPromise=pull('slices/local').then(rows=>{
+   DB.metros=rows.map(([id,i,n,alt])=>({i,v:DB.towns[id],p:[n,0,0,[],alt],name:normal(n+alt)}))
+  }).catch(e=>{metroPromise=null;throw e})
+  return metroPromise
+ }
  metroPromise=Promise.all([...new Set(DB.cities.map(v=>v.pack))].map(p=>pull('metro'+p))).then(async packs=>{
   const stops=[]
   const all=Object.assign({},...packs)
@@ -55,7 +61,12 @@ export function search(k='all',opts={}){
  el.oninput=()=>{s.q=el.value;s.limit=55;defer('finder',()=>runSearch(true),80)}
  el.onkeydown=e=>{
   if(e.isComposing||e.keyCode===229)return
-  if(e.key==='Enter'){e.preventDefault();runSearch(true);$('#results .directory')?.click()}
+  if(e.key==='Enter'){
+   e.preventDefault();runSearch(true)
+   const hit=$('#results .directory')
+   if(!s.wait||hit?.classList.contains('hubEntry'))hit?.click()
+   else s.submit=s.q
+  }
   if(e.key==='ArrowDown'){e.preventDefault();$('#results .directory')?.focus()}
  }
  runSearch(true)
@@ -64,12 +75,18 @@ export function search(k='all',opts={}){
 function prepareSearch(s){
  if(s.wait||s.err)return
  const tasks=s.keys.includes('volumes')&&!s.choose?requestBook(s):[]
- if(!DB.tracks&&(s.keys.includes('track')||s.k==='routes')&&!s.choose)tasks.push(loadTracks().then(()=>{if(A.search===s)runSearch(false)}))
+ if(!DB.tracks&&(s.keys.includes('track')||s.k==='routes')&&!s.choose)tasks.push(loadTracks())
  if(!DB.stopIndex&&s.keys.includes('station')&&!s.urban)tasks.push(loadStops())
  if(!DB.metros&&s.keys.includes('station')&&!s.urban&&!s.intercity)tasks.push(searchData())
  if(!tasks.length)return
  s.wait=1
- Promise.all(tasks).catch(()=>{s.err=true}).finally(()=>{s.wait=0;if(A.search===s)runSearch(false)})
+ Promise.allSettled(tasks).then(results=>{
+  s.err=results.some(r=>r.status==='rejected')
+  s.wait=0
+  if(A.search!==s||A.drawer!=='find')return
+  runSearch(false)
+  if(!s.wait&&s.submit&&s.submit===s.q){s.submit='';$('#results .directory')?.click()}
+ })
 }
 const firstRoutes=arr=>{
  const choices=new Set(features)
@@ -155,8 +172,9 @@ export function runSearch(reset=false){
     }
    }
    if(DB.stopIndex){
-    const [first,last]=s.code&&s.code!=='CN'?DB.stopByCo.get(s.code)||[1,0]:[0,DB.stops.length-1]
-    for(let i=first;i<=last;i++){
+    const listByRegion=s.code&&s.code!=='CN'?DB.stopByCo.get(s.code)||[]:null
+    for(let n=0;n<(listByRegion?.length??DB.stops.length);n++){
+     const i=listByRegion?.[n]??n
      const v=DB.stops[i],idx=DB.stopIndex[i]
      if(s.code&&!belongs(v[1],s.code))continue
      if(query&&term!==query&&stationTerm(v[0])===term){
@@ -335,4 +353,3 @@ export function findSimilar(){
  const routes=others.filter(v=>score(v)>=5).sort((x,y)=>score(y)-score(x))
  search('routes',{keys:['routes'],title:'相关线路',label:'同地区、运营方或端点',routes:routes.length?routes:others.filter(o=>o.k===t.k),ordered:true})
 }
-

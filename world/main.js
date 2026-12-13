@@ -115,6 +115,7 @@ async function go(props={},method='push',animated=true){
  shut();paused();erase();$('#layers').hidden=true
  const next={...base(),...props}
  const t=DB.routes[next.r],v=DB.towns[next.u]
+
  if(next.hub||next.track>=0||next.stop>=0||v||t){
   A.loading=true;document.documentElement.classList.add('fetching')
   try{
@@ -139,8 +140,7 @@ async function go(props={},method='push',animated=true){
     if(next.a>=0&&!t.areas.includes(next.a))next.a=-1
     await Promise.all([tripData(t),tripData(DB.routes[next.r2])])
    }else{
-    await loadStops()
-    await loadTracks().catch(()=>{})
+    await Promise.all([loadStops(),loadTracks().catch(()=>{})])
     const p=DB.stops[next.stop]
     if(p)Object.assign(next,areaFor(p[1]));else next.stop=-1
    }
@@ -148,7 +148,7 @@ async function go(props={},method='push',animated=true){
    if(n===serial){A.loading=false;document.documentElement.classList.remove('fetching')}
   }
  }
- if(next.hub||next.stop>=0||next.track>=0){
+ if(!next.hub&&(next.stop>=0||next.track>=0)){
   const area=next.hub||next.track>=0?'CN':DB.stops[next.stop]?.[1]
   if(isBook(area))await getBook(area).catch(()=>{})
  }
@@ -292,6 +292,7 @@ function hint(o,n){
 function clickMap(items,p){
  $('#layers').hidden=true
  const h=items[0],k=h.key,i=h.id
+ if(k==='way'&&h.trackId>=0){drive('track',String(h.trackId)).catch(fail);return}
  if(k==='way'&&DB.byName?.has(i)){
   const hits=DB.byName.get(i).map(id=>DB.tracks[id]).filter(t=>t.tag===h.kind)
   const t=hits.find(t=>t.address.some(([pack,id])=>DB.maps[pack]?.[id]?.parts?.some(part=>part.b===h.geo)))||hits[0]
@@ -449,7 +450,7 @@ async function drive(k,v='',z='',fromBox=false){
  }
  if(k==='share'){
   sync(true)
-  let url=location.protocol==='file:'?'https://rail.samaritan.cn/'+fragment():location.href
+  let url=location.protocol==='file:'?'https://samar1tan.github.io/World-Rail-Atlas/'+fragment():location.href
   try{await navigator.clipboard.writeText(url);toast('已复制当前视图的链接')}catch{
    show('share','分享当前视图','share-2',`<input class="copybox" readonly value="${esc(url)}" aria-label="分享网址"><p class="note">复制网址，即可打开同一条线路或同一年代。</p>`,'short')
    $('.copybox').select()
@@ -554,8 +555,8 @@ async function start(){
  $('#boot').remove()
  document.body.classList.add('ready')
  A.map.mark()
- idle(()=>pull('locations').then(p=>{DB.locations=p;A.map.mark()}).catch(()=>{}),420)
- idle(()=>loadTracks().catch(()=>{}),2100)
+
+
 }
 start().catch(e=>{
  console.error('无法初始化图鉴',e)
@@ -565,4 +566,3 @@ start().catch(e=>{
   $('#retry').onclick=()=>location.reload()
  }
 })
-
