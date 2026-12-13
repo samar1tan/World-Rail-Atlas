@@ -689,7 +689,7 @@ function notice(s){
  timer=setTimeout(()=>$('#flash').classList.remove('show'),2300)
 }
 async function share(){
- const q=(location.protocol==='file:'?'':location.origin+location.pathname)+location.hash
+ const q=location.href
  try{await navigator.clipboard.writeText(q);notice('已复制分册链接')}catch{dialog('分享链接',`<label>复制这个地址<input id="sharelink" value="${esc(q)}" readonly></label>`);$('#sharelink').select()}
 }
 function invalid(x){return x==null||String(x)===''}

@@ -228,16 +228,6 @@ dialog[open]{display:flex;flex-direction:column;overflow:hidden;animation:wake .
 .transfers .coin{min-width:23px;width:auto;padding:0 4px;font-size:.69rem;white-space:nowrap}.transfers .coin.long{min-width:32px;width:auto;font-size:.65rem}.coin.long{min-width:36px}.coin.long.big{min-width:48px}.directory .tail{flex-shrink:0}.strip .on{font-weight:660}.home .inside{scroll-padding-block:10px}
 .ginzaEra{margin:12px 0}.strip.subplaces{margin-bottom:4px}.strip.subplaces button{padding-inline:11px}
 
-.landmark span{display:grid;text-align:left;line-height:1.24;gap:3px}
-.landmark span small{font-weight:550;font-size:.72rem;color:#526e84}
-.landmark:hover span small{color:#fff}
-.landmark{border-radius:11px;padding:9px 14px;box-shadow:0 3px 12px #09355316,0 0 0 1px #25496c18}
-.schematic{white-space:nowrap;margin-right:4px}
-.swgrid{background:radial-gradient(circle,#678ba6 1px,transparent 1.5px) 0 0 /6px 6px!important}
-@media(max-width:960px){.landmark{padding:7px 9px}.landmark span small{font-size:.665rem}.landmark span{gap:2px}}
-@media(max-width:780px){.landmark{padding:7px 10px}.landmark span small{display:none}.schematic{margin-right:1px}#credits{max-width:calc(100vw - 12px);right:6px;justify-content:flex-end;flex-wrap:wrap}}
-@media(max-width:368px){.landmark{padding:6px 7px;font-size:.74rem}.landmark i{display:none}#credits{font-size:.63rem;gap:3px}}
-
 .hubEntry{width:100%;margin:7px auto;background:#eef6fd;border:1px solid #dae8f5;border-radius:12px;color:#155178}
 #panel .hubEntry{width:calc(100% - 32px);margin:10px auto 0;padding:13px 12px}
 #panel .topfold .hubEntry,#panel .prose .hubEntry{width:100%;margin-top:13px}

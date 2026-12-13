@@ -126,15 +126,18 @@ export function references(){
  return `<div class="scroll refBody"><div class="quick"><h3>第一次看日本铁路</h3>
  <div class="steps">${btn('home',0,'全国')+icon('chevron-right',15)+btn('region',2,'关东')+icon('chevron-right',15)+btn('pref',13,'东京都')+icon('chevron-right',15)+btn('line',410,'银座线')}</div></div>
  <div class="helpGrid">
- ${[['hand','拖动地图，滚轮或双指缩放。点箭头调整图向，点定位图标回到当前范围。'],['layers','点图例名称只看一类，再点一次恢复。右侧勾选框可叠加多类。'],['route','点线路查看站序，点车站查看换乘。巡游按站序演示。支线、缺失连接等路段会跳至下一站，与实车时刻无关。'],['history','拖动时间轴看路网变迁。点击年份打开年表，点历史图上的城市可放大地区，也能分屏对照。'],['search','按 / 搜索中文与日文名称，部分线路也支持字母站号。'],['bookmark','书签仅存在当前浏览器。分享链接保留地区、筛选、线路或年份。']].map(([i,t])=>`<div>${icon(i,19)}<p>${t}</p></div>`).join('')}
+ ${[['hand','拖动地图，滚轮或双指缩放。点指北针切换正北，点定位图标回到当前范围。'],['layers','点图例名称只看一类，再点一次恢复。右侧勾选框可叠加多类。'],['route','点线路查看站序，点车站查看换乘。巡游按站序演示。支线、缺失连接等路段会跳至下一站，与实车时刻无关。'],['history','拖动时间轴看路网变迁。点击年份打开年表，点历史图上的城市可放大地区，也能分屏对照。'],['search','按 / 搜索中文与日文名称，部分线路也支持字母站号。'],['bookmark','书签仅存在当前浏览器。分享链接保留地区、筛选、线路或年份。']].map(([i,t])=>`<div>${icon(i,19)}<p>${t}</p></div>`).join('')}
  </div><h3>范围与统计口径</h3>
  <p>主体为 2025 年 12 月 31 日的全国客运铁路、轨道与车站快照，不含纯货运线。另选 7 项 2026 年变动单独标示。年末以后可能已有其他开闭站、改名、停运等变化，出行前请核对运营方公告。</p>
  <p>以运营方和原线路名为一条记录，计 596 条。北陆新干线的两家 JR 分段计数。另有 12 条按乘车习惯重组的运行路径，不重复计数。9,046 个站组按原数据的同名、邻近规则合并。部分换乘需步行，异名站可能不在同组。</p>
- <p>地方按站点所属的都道府县归属，跨区线会在多地出现。三重列入近畿，冲绳列入九州，另有单独入口。线路图按主用途归类，地图配色为本站图例。单线使用部分通用线路色与示意色。标“约”的长度由原始线形测算，含分支，可能与营业里程不同。</p>
+ <p>地方按站点所属的都道府县归属，跨区线会在多地出现。三重列入近畿，冲绳列入九州，另有单独入口。线路图按主用途归类，地图配色为本站图例。单线使用部分通用线路色与示意色。标“约”的长度由地图线段测算，含分支，可能与营业里程不同。</p>
  <h3>来源与使用说明</h3>
- <p>出典为日本国土交通省「国土数値情報」。图鉴对车站与线路作分类、翻译、合并、排序和示意化重绘。站点间距和转角已简化，不代表实际位置和距离。</p>
- <div class="referenceLinks">${a(national+'N02-2025.html','国土交通省 · 铁道 N02 2025')+a('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+a('./data-world.html','世界图鉴的来源与许可')}</div>
- <p>历史图按新干线开通区间和现有线形绘制。传统铁路只选部分干线辅助理解。不能据此判断车站和支线的历史状态。</p>
+ <p>本站为个人学习用的非商业图鉴。出典：国土交通省「国土数値情報」。本图鉴进行了投影、简化、重分类、翻译、站点合并与线路排序，独立制作，未获官方背书。</p>
+ <div class="referenceLinks">
+ ${a(national+'N02-2025.html','国土交通省 · 铁道 N02 2025')+a(national+'N03-2026.html','行政区域 N03 2026')+a('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+a(national+'N05-2025.html','铁道时系列 N05 2025')+a('https://nlftp.mlit.go.jp/ksj/other/agreement_02.html','历史资料使用条款')}</div>
+ <p>历史图由「日本铁道图鉴」基于上述时系列资料和现状资料独立进行空间运算后绘制，原典包括 JTB 的日本铁路车站变迁资料。历史资料仅限非商业用途，不提供原数据库。橙色表示当年轨道在当前线路附近未找到匹配，不能直接当作废线清单。上述来源可能存在缺漏、位置和时间误差，不用于导航、测量或运营决策。</p>
+ <p>海陆轮廓与水系使用 Natural Earth。地形由 Mapzen Terrain Tiles 高程计算，SRTM 与 GMTED2010 数据来自 USGS，ETOPO1 来自 NOAA。“街道与水系”默认关闭。启用后将向日本国土地理院请求当前区域的矢量图块。本站对道路和水系重新配色，离线时不显示在线细节。</p>
+ <div class="referenceLinks">${a('https://www.naturalearthdata.com/about/terms-of-use/','Natural Earth')+a('https://github.com/tilezen/joerd/blob/master/docs/attribution.md','Mapzen / USGS')+a('https://maps.gsi.go.jp/development/ichiran.html','地理院タイル')+a('https://maps.gsi.go.jp/development/vt.html','国土地理院 Vector')}</div>
  <h3>线路与计划核对</h3>
  <div class="referenceLinks">${[[bulletHistory,'全国新干线里程'],[go,'银座线站序'],[km,'东京 Metro 营业里程'],[history,'地铁沿革'],[ginzacar,'车辆图鉴'],[split,'国铁分拆'],[throughDoc,'跨社直通'],[firstStation,'初代新桥站'],[widthDoc,'迷你新干线'],['https://www.jreast.co.jp/map/','JR 东日本路网'],['https://www.jreast.co.jp/press/2016/20160402.pdf','首都圈站号'],['https://www.kotsu.metro.tokyo.jp/subway/oedo/','都营大江户线'],['https://www.kotsu.metro.tokyo.jp/pickup_information/news/pdf/2017/tdn_p_20171116_h_01.pdf','都电站号'],['https://www.mlit.go.jp/statistics/details/content/001884572.pdf','在建铁路项目'],['https://www.jrtt.go.jp/project/hokkaidoprogresslist.html','北海道新干线'],['https://linear-chuo-shinkansen.jr-central.co.jp/plan/','中央新干线'],['https://www.tokyometro.jp/news/images_h/metroNews260428_36.pdf','东京 Metro 延伸'],['https://www.westjr.co.jp/railroad/project/project16/','浪速筋线']].map(x=>a(...x)).join('')}</div>
  <p class="fine">列车风景插画由 AI 生成，供场景示意。车站与路线图基于地理数据独立绘制。字体与图标使用 Inter、Lucide。${a('./assets/licenses.txt','开源许可')}</p>
@@ -152,3 +155,4 @@ export function early(){
  <div class="deepBtns">${btn('book',4,icon('chevron-left',14)+' 铁道年表','textLink')}</div>
  ${src([['https://www.city.minato.tokyo.jp/kouhou/kuse/koho/columu/tetsudo/','港区 · 铁道开业 150 年'],[firstStation,'初代新桥站'],[first,'国土交通省 · 铁路起源']])}</div>`
 }
+

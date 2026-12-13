@@ -9,16 +9,17 @@ export const act=(key,id='',aux='')=>`data-do="${key}" data-v="${esc(id)}"${aux!
 export const btn=(key,label,ic,v='',cl='',size=19,z='')=>`<button ${act(key,v,z)} aria-label="${esc(label)}" title="${esc(label)}" class="ib ${cl}">${icon(ic,size)}</button>`
 export const link=(url,txt,cl='source')=>`<a class="${cl}" target="_blank" rel="noopener noreferrer" href="${esc(url)}">${esc(txt)}${icon('external-link',14)}</a>`
 export const japan=(label,hash='',cl='japan')=>`<a class="${cl}" href="./japan.html${esc(hash)}" title="进入日本铁道图鉴">${label}</a>`
+export const D=Math.PI/180, EARTH=6371.009
 export const DB={cities:[],towns:{},routes:[],co:{},urb:{},maps:{},stops:[],stats:{},ops:[],stopByCo:new Map()}
-export const base=()=>({a:-1,c:'',r:-1,r2:-1,op:'',op2:'',u:-1,line:-1,network:'',hub:false,track:-1,origin:-1,viaHub:false,stop:-1,st:-1,axis:0,keep:[],cross:false,year:2026,plan:-1,compare:false,split:.5,versus:'',metric:0,period:0})
-export const S=base(),A={down:false,open:false,mode:'',hideUI:false,saved:[],ride:null,progress:0,speed:1,select:null,view:'',drawer:'',playing:false,trip:null,loading:false,colors:true,settings:{mesh:true,ng:false,du:false,grid:true,names:true,cities:true,stations:true},instant:false}
+export const base=()=>({a:-1,c:'',r:-1,r2:-1,op:'',op2:'',u:-1,line:-1,network:'',hub:false,track:-1,origin:-1,viaHub:false,stop:-1,st:-1,axis:0,keep:[],cross:false,year:2026,plan:-1,compare:false,split:.5,globe:false,versus:'',metric:0,period:0})
+export const S=base(),A={down:false,open:false,mode:'',hideUI:false,saved:[],ride:null,progress:0,speed:1,select:null,view:'',drawer:'',playing:false,trip:null,loading:false,colors:true,settings:{mesh:true,ng:false,du:false,relief:true,rivers:true,names:true,cities:true,stations:true,street:false},instant:false}
 export const C=[
- ['亚洲','ASIA',[159,47,305,152],[247,95],[245,153],1,'从青藏高原到东京湾'],
- ['欧洲','EUROPE',[99,86,179,150],[135,123],[123,156],0,'从海峡隧道到阿尔卑斯山'],
- ['北美洲','NORTH AMERICA',[1,67,81,144],[41,103],[27,151],3,'从大西洋到太平洋'],
- ['南美洲','SOUTH AMERICA',[51,1,93,69],[77,31],[34,23],4,'越过安第斯山，沿河谷下行'],
- ['非洲','AFRICA',[91,12,190,100],[159,56],[123,29],2,'从地中海沿岸到好望角'],
- ['大洋洲','OCEANIA',[237,3,322,51],[300,30],[251,9],5,'横穿内陆，抵达海岸']
+ ['亚洲','ASIA',[27,0,146,65],[84,49],[94,68],1,'从青藏高原到东京湾'],
+ ['欧洲','EUROPE',[-11,35,39,62],[11,51],[-11,65],0,'从海峡隧道到阿尔卑斯山'],
+ ['北美洲','NORTH AMERICA',[-135,18,-52,58],[-100,43],[-117,62],3,'从大西洋到太平洋'],
+ ['南美洲','SOUTH AMERICA',[-84,-55,-32,13],[-57,-22],[-94,-24],4,'越过安第斯山，沿河谷下行'],
+ ['非洲','AFRICA',[-19,-35,52,38],[21,3],[2,-14],2,'从地中海沿岸到好望角'],
+ ['大洋洲','OCEANIA',[111,-47,179,-10],[143,-30],[147,-46],5,'横穿内陆，抵达海岸']
 ]
 export const types=[
  ['高速列车','#ec3b37','zap','各地的高速列车与高速铁路服务。列车可能在普通线路上继续行驶。'],
@@ -56,7 +57,7 @@ export function bnd(a){
 }
 export const intersect=(p,q)=>p[0]<=q[2]&&p[1]<=q[3]&&p[2]>=q[0]&&p[3]>=q[1]
 export const inBox=(x,y,b,r=0)=>x>=b[0]-r&&x<=b[2]+r&&y>=b[1]-r&&y<=b[3]+r
-export const length=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])
+export const length=(p,q)=>2*EARTH*Math.asin(Math.min(1,Math.hypot(Math.sin((p[1]-q[1])*D/2),Math.sin((p[0]-q[0])*D/2)*Math.sqrt(Math.cos(p[1]*D)*Math.cos(q[1]*D)))))
 export function measured(p){
  let d=0;const l=p.map((q,i)=>i?(d+=length(q,p[i-1])):0)
  const pt=t=>{
@@ -80,9 +81,14 @@ export function pull(name){
  if(!promises[name])promises[name]=unpack(name).catch(e=>{delete promises[name];throw e})
  return promises[name]
 }
+export function decodeMap(pack){
+ const make=s=>{const p=decode(s);return {p,b:bnd(p)}}
+ const countries=Object.entries(pack.p).map(([c,p])=>({c,parts:p.map(make)}))
+ return {countries,lakes:pack.l.map(make),water:pack.w.map(make)}
+}
 export async function initData(){
- let [world,routes,cities]=await Promise.all(['world','trips','towns'].map(pull))
- Object.assign(DB,world,{routes,cities})
+ let [world,routes,cities,land]=await Promise.all(['world','trips','towns','land'].map(pull))
+ Object.assign(DB,world,{routes,cities,land:decodeMap(land)})
  DB.areas=Object.keys(DB.co).filter(c=>DB.co[c].slice(6).some(Boolean)).sort((a,b)=>DB.co[b][6]-DB.co[a][6]||DB.co[b][7]-DB.co[a][7])
  const group=new Map()
  routes.forEach((t,i)=>{
@@ -181,5 +187,5 @@ export const defer=(k,fn,ms=0)=>{clearTimeout(A['idle_'+k]);A['idle_'+k]=setTime
 export function toast(msg){
  $('#toast').textContent=msg;$('#toast').classList.add('up');defer('msg',()=>$('#toast').classList.remove('up'),2400)
 }
-export const asynccatch=(fn)=>e=>{console.warn('资源读取失败',e?.message);fn?.();toast('部分线路数据未载入，请稍后重试')}
+export const asynccatch=(fn)=>e=>{console.warn('资源读取失败',e?.message);fn?.();toast('部分地图数据未载入，请稍后重试')}
 export function idle(fn,delay=0){setTimeout(()=>('requestIdleCallback' in window?requestIdleCallback(fn,{timeout:2000}):fn()),delay)}

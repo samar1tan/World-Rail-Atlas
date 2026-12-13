@@ -32,3 +32,4 @@ export function metroRound(code='G',color='#f59305',compact=''){
  return `<span class="roundel ${compact}" style="--lc:${color}">${code}</span>`
 }
 export function sample(c){return `<span class="sample" style="--lc:${c}"></span>`}
+

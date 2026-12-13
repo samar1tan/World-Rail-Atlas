@@ -82,7 +82,7 @@ function scoped(){
  }else if(k===1&&co&&towns.length||k===2&&!co){
   list=towns.map(v=>cityRow(v)).join('')||nothing('暂未收录城市级轨道图。')
  }else if(k===1&&co){
-  list=`<p class="note">该区域有 ${fmt(v[7])} 条站点记录。放大线路图可以查看站点。</p>`+full('searchStops','查找车站','search')
+  list=`<p class="note">该区域有 ${fmt(v[7])} 条站点记录。放大地图可以看到具体位置。</p>`+full('searchStops','查找车站','search')
  }else{
   list=DB.ops.filter(o=>o.r.some(t=>covers(t,S.c))).sort((a,b)=>b.r.filter(t=>covers(t,S.c)).length-a.r.filter(t=>covers(t,S.c)).length).map(o=>opRow(o)).join('')||nothing('暂未收录代表运营方。')
  }
@@ -144,7 +144,7 @@ export function indicatorChart(a,b,k){
  <svg class="chart" viewBox="0 0 284 141" aria-label="各年数值折线图"><path d="M17 28h249M17 72h249M17 115h249" stroke="#d9e3e9" fill="none" stroke-dasharray="4 3"/><g fill="#728294" font-size="12"><text x="15" y="135">${from}</text><text x="239" y="135">${to}</text><text x="16" y="16">${fmt(max/1.1)}</text></g>${path(left,0)}${path(right,1)}<path id="pairYear" stroke="#243b55" d="M${x(yr)} 15v104"/></svg><input type="range" class="barSelect" id="metric" aria-label="统计年份" min="${from}" max="${to}" step="1" value="${yr}">`
 }
 function countriesCompare(){
- return `${rowHead('线路图')}<div class="topfold">${head('铁路数据对比','按国家和地区查看历史统计')}${tabs('metric',['铁路里程','旅客周转量','货物周转量'],S.metric)}<div class="dataPair">${indicatorChart(S.c,S.versus,S.metric)}</div>
+ return `${rowHead('地图')}<div class="topfold">${head('铁路数据对比','按国家和地区查看历史统计')}${tabs('metric',['铁路里程','旅客周转量','货物周转量'],S.metric)}<div class="dataPair">${indicatorChart(S.c,S.versus,S.metric)}</div>
  ${full('swapMetric','交换两地','repeat-2')}</div><div class="prose"><h3>${['铁路线有多长？','一人乘一公里','一吨运一公里'][S.metric]}</h3><p>${['按铁路线路长度计算。同一段双线铁路通常只计一次，不能直接与轨道铺设总长相比。','乘客人数乘以每人的旅行距离，再把这些行程相加。旅途越远，同样的人数就会贡献更多人公里。','货物重量乘以运输距离，再将所有货物的运输量相加。长途矿产运输也会显著抬高这一数值。'][S.metric]}</p>
  <p class="note">世界银行 WDI 所载 UIC 等统计，资料截至 2021 年。不同地区统计范围可能不同，缺年保留空白。中国数据依指标原口径，不自行合并各地区统计。</p>${link('https://data.worldbank.org/indicator/IS.RRS.'+['TOTL.KM','PASG.KM','GOOD.MT.K6'][S.metric],'查看指标口径')}</div>`
 }
@@ -165,8 +165,8 @@ function pairTrips(){
 }
 function lineDetail(){
  const t=tr(),n=t.n,c=types[t.k][1],dots=A.trip?.dots||[]
- const segs=dots.map((d,i)=>`<button class="stopLine" ${act('mark',i)}><i></i><b>${esc(d.n)}</b><small>${fmt(100*d.f)}%</small></button>`).join('')
- return `${rowHead(S.op?opn(S.op):S.c?cn(S.c):S.a>=0?C[S.a][0]:'线路图',save('route',t.id))}<div class="topfold" style="--c:${c}">
+ const segs=dots.map((d,i)=>`<button class="stopLine" ${act('mark',i)}><i></i><b>${esc(d.n)}</b><small>${fmt(Math.round(d.f*t.km))} km</small></button>`).join('')
+ return `${rowHead(S.op?opn(S.op):S.c?cn(S.c):S.a>=0?C[S.a][0]:'地图',save('route',t.id))}<div class="topfold" style="--c:${c}">
  ${head(n,t.en,`<i class="typeIcon" style="--c:${c}">${icon(types[t.k][2],24)}</i>`)}
  <div class="pathnames"><b>${esc(t.a)}</b><i></i><b>${esc(t.b)}</b></div>
  ${stats([[fmt(t.km),'公里'],[t.v?fmt(t.v):'—',t.official?'设计 km/h':'最高 km/h'],[t.y,'关联年份']])}
@@ -175,7 +175,7 @@ function lineDetail(){
  <div class="actions">${full('pickTrip','对比线路','columns-2')}${t.id===20?japan('日本篇详情','#line=83','full'):full('nearRoutes','相关线路','git-branch')}</div>
  </div>${t.official?`<section class="prose"><h3>${t.id===1538?'从南昌到赣州西':'从赣州西到光明城'}</h3><p>${esc(t.detail)}</p>${link(t.official,'线路资料')}${hubRow()}</section>`:story(t.id)}
  ${section(t.official?'区段车站':keyPoints[t.id]?'沿线地标':'沿线附近',`<div class="triplist" style="--c:${c}">${segs}</div>`,slim('marks','查找','search'))}
- <div class="pad notes"><p class="note">${keyPoints[t.id]?'地点按沿线顺序显示，进度仅作示意。':'中间站点按与轨迹的距离匹配，可能属于邻近的其他线路。'}站点不表示实际停靠。${t.round?'资料里程与图示走向存在差异，可能包含往返或延伸段。':''}关联年份包括列车或铁路区段的开通时间。</p>${t.official?link(t.id===1538?'https://epaper.jxxw.com.cn/resfile/2019-12-25/02/02.pdf#page=1':'https://www.news.cn/fortune/2021-12/09/c_1128147582.htm','通车资料'):link('https://worldtrainmap.com/routes/'+t.key+'/','World Train Map · 参考资料')}</div>`
+ <div class="pad notes"><p class="note">${keyPoints[t.id]?'地点投影到示意轨迹，里程按进度估算。':'中间站点按与轨迹的距离匹配，可能属于邻近的其他线路。'}站点不表示实际停靠。${t.round?'资料里程与图示走向存在差异，可能包含往返或延伸段。':''}关联年份包括列车或铁路区段的开通时间。</p>${t.official?link(t.id===1538?'https://epaper.jxxw.com.cn/resfile/2019-12-25/02/02.pdf#page=1':'https://www.news.cn/fortune/2021-12/09/c_1128147582.htm','通车资料'):link('https://worldtrainmap.com/routes/'+t.key+'/','World Train Map · 参考资料')}</div>`
 }
 function urbanDetail(){
  const v=town(),l=local(),d=urban()
@@ -238,7 +238,7 @@ function stationDetail(){
  const i=S.stop,p=DB.stops[i]
  if(!p)return nothing('正在载入车站…')
  const [x,y]=[p[2],p[3]],list=around(x,y,1).filter(k=>k!==i).map(k=>[k,length([x,y],DB.stops[k].slice(2,4))]).sort((a,b)=>a[1]-b[1]).slice(0,7)
- const adj=DB.cities.map(v=>[v,length([x,y],[v.x,v.y])]).filter(o=>o[1]<.86).sort((a,b)=>a[1]-b[1])
+ const adj=DB.cities.map(v=>[v,length([x,y],[v.x,v.y])]).filter(o=>o[1]<65).sort((a,b)=>a[1]-b[1])
  const tracks=(DB.nearRail?.get(i)||[]).map(k=>DB.tracks[k])
  const routes=(DB.nearRoute?.get(i)||[]).map(k=>DB.routes[k])
  return `${rowHead(S.viaHub?hub.name:cn(p[1]),save('stop',i))}<div class="topfold">${head(p[0],p[4]||cn(p[1]),`<i class="typeIcon" style="--c:#32758b">${icon('train-front',23)}</i>`)}
@@ -248,9 +248,9 @@ function stationDetail(){
  ${routes.length?section('相关旅程',routes.slice(0,9).map(t=>tripRow(t)).join('')):''}
  ${tracks.length?section('附近铁路',tracks.map(t=>railRow(t,i)).join('')):''}
  <p class="note pad">按站点与轨迹的邻近关系匹配。沿线可能有不同线路，具体停靠请查运营方时刻表。</p>
- ${adj.length?section('相关城轨图',adj.slice(0,2).map(x=>cityRow(x[0])).join('')):''}
- ${list.length?section('图上相邻站点',list.map(([j,d])=>`<button class="directory" ${act('stop',j)}>${icon('circle-dot',18)}<span><b>${esc(DB.stops[j][0])}</b></span><small>${esc(cn(DB.stops[j][1]))}</small>${arrow}</button>`).join('')):''}
- <p class="note pad">按示意图上的相对位置排列。站点记录可包括地方、货运及历史站点，附近线路并不一定在此停靠。</p>`
+ ${adj.length?section('附近城轨图',adj.slice(0,2).map(x=>cityRow(x[0])).join('')):''}
+ ${list.length?section('邻近站点',list.map(([j,d])=>`<button class="directory" ${act('stop',j)}>${icon('circle-dot',18)}<span><b>${esc(DB.stops[j][0])}</b></span><small>${fmt(d)} km</small>${arrow}</button>`).join('')):''}
+ <p class="note pad">距离按地理位置直线估算。站点记录可包括地方、货运及历史站点，附近线路并不一定在此停靠。</p>`
 }
 export function panel(){
  const e=$('#panel'),expanded=A.open
@@ -280,14 +280,15 @@ export function where(){
  $('#crumb').innerHTML=a.map(([n,act0,v],i)=>`<button ${act(a.length===1?'places':act0,v)}>${i===0?icon('earth',16):''}<span>${a.length===1?'世界全图':esc(n)}</span>${a.length===1?icon('chevron-down',14):''}</button>`).join(icon('chevron-right',14))
 }
 export function toolbars(){
- $('#mainnav').innerHTML=[['atlas','探索线路图','map'],['collection','铁路分册','library-big'],['index','线路索引','route'],['cities','城市轨道','train-front-tunnel'],['book','铁道百科','book-open']].map(([k,n,ic])=>`<button id="nav-${k}" ${act(k)} aria-label="${n}" class="${k===(town()?'cities':'atlas')?'on':''}">${icon(ic,20)}<span>${n}</span></button>`).join('')
+ $('#mainnav').innerHTML=[['atlas','探索地图','map'],['collection','铁路分册','library-big'],['index','线路索引','route'],['cities','城市轨道','train-front-tunnel'],['book','铁道百科','book-open']].map(([k,n,ic])=>`<button id="nav-${k}" ${act(k)} aria-label="${n}" class="${k===(town()?'cities':'atlas')?'on':''}">${icon(ic,20)}<span>${n}</span></button>`).join('')
  $('#head').innerHTML=`<button id="openSearch" data-do="search" aria-label="搜索城市、线路、车站、公司">${icon('search',19)}<span>搜索城市、线路、车站、公司</span><kbd>/</kbd></button><div class="sep"></div>${btn('saved','我的收藏','bookmark')+btn('about','帮助与数据来源','circle-help')}`
- $('#tools').innerHTML=`
+ $('#tools').innerHTML=`<div class="toolgroup globeBtn">${btn('globe',S.globe?'切换到平面地图':'切换到立体地球',S.globe?'map':'globe','',S.globe?'red':'',22)}<small>${S.globe?'2D':'3D'}</small></div>
  <div class="toolgroup zoom">${btn('zoom','放大','plus',1,'',23)+btn('zoom','缩小','minus',-1,'',23)}</div>
- <div class="toolgroup">${btn('fit','回到当前范围','locate-fixed')+btn('layers','显示图层','layers')+btn('focus',A.hideUI?'退出专注模式':'专注线路图',A.hideUI?'minimize':'maximize')}</div>`
+ <div class="toolgroup">${btn('fit','回到当前范围','locate-fixed')+btn('layers','地图图层','layers')+btn('focus',A.hideUI?'退出专注模式':'专注地图',A.hideUI?'minimize':'maximize')}</div>`
+ $('.globeBtn').hidden=!mapOnly()||!!S.c||!!S.op||S.a>=0||S.year!==2026
  where()
 }
 export function options(){
- const rows=[['mesh','铁路底网'],['ng','窄轨标记'],['du','停用线路'],['grid','绘图网格'],['names','地名与站名'],['cities','城轨入口'],['stations','铁路站点']]
- $('#layers').innerHTML=`<div class="titlebar"><h3>显示图层</h3>${btn('layers','关闭','x')}</div>${rows.map(([k,n])=>`<button class="layerLine" ${act('layer',k)} aria-pressed="${A.settings[k]}"><i class="swatch sw${k}"></i><b>${n}</b><span>${A.settings[k]?icon('check',17):''}</span></button>`).join('')}<p class="note">铁路底网包含客货运铁路，放大可查看站点。窄轨和停用线路按开放资料标记，覆盖程度因地而异。</p>`
+ const rows=[['mesh','铁路底网'],['ng','窄轨标记'],['du','停用线路'],['relief','地形晕渲'],['rivers','河流水系'],['names','地名与站名'],['cities','城轨入口'],['stations','铁路站点'],['street','街道细节']]
+ $('#layers').innerHTML=`<div class="titlebar"><h3>地图图层</h3>${btn('layers','关闭','x')}</div>${rows.filter(([k])=>(location.protocol!=='file:'||k!=='street')&&(!S.globe||['mesh','ng','du','relief'].includes(k))).map(([k,n])=>`<button class="layerLine" ${act('layer',k)} aria-pressed="${A.settings[k]}"><i class="swatch sw${k}"></i><b>${n}</b><span>${A.settings[k]?icon('check',17):''}</span></button>`).join('')}<p class="note">底网含客货运铁路。窄轨与停用线按开放地图标记显示，资料覆盖不均。</p>`
 }

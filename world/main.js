@@ -70,6 +70,7 @@ export function fragment(){
   }else if(S.stop>=0){q.delete('country');q.set('stop',S.stop)}
   if(S.year<2026)q.set('era',S.year)
   if(S.compare){q.set('split',1);if(S.split!==.5)q.set('divider',Math.round(S.split*100))}
+  if(S.globe)q.set('globe',1)
   if(mapOnly()&&!S.op&&!S.versus){
    if(S.axis)q.set('axis',S.axis)
    if(S.keep.length)q.set('kinds',S.keep.join(','))
@@ -100,7 +101,7 @@ function parse(){
  if(c&&DB.stats[c]&&DB.areas.includes(get('against'))&&DB.stats[get('against')]&&get('against')!==c)return {c,a,versus:get('against'),metric:Math.max(0,iv('stat',0,2)),period:Math.max(0,iv('date',1800,2021))}
  const axis=Math.max(0,iv('axis',0,2))
  let keep=[...new Set((get('kinds')||'').split(',').map(v=>cleanId(v,0,palettes[axis].length-1)).filter(v=>v>=0))]
- return {a,c,axis,keep,cross:get('cross')==='1',...clock,tab:Math.max(0,iv('list',0,2))}
+ return {a,c,axis,keep,globe:a<0&&!c&&period===2026&&get('globe')==='1',cross:get('cross')==='1',...clock,tab:Math.max(0,iv('list',0,2))}
 }
 function sync(replace=false){
  const f=fragment()
@@ -177,11 +178,13 @@ function timeChange(y,auto=false,lock=false){
  if(!auto)paused()
  shut();erase()
  S.st=-1
+ if(y<2026&&S.globe){S.globe=false;A.map.fit(false)}
  if(S.year===3000){S.plan=-1}
  S.year=y
  if(y===2026)S.compare=false
  if(town()&&S.line===-1&&S.network&&!town().lines.some(l=>l[5]===S.network&&mExists(l)))S.network=''
  panel();where();dock(lock);A.map.mark();position()
+ if($('.globeBtn'))$('.globeBtn').hidden=!root()
  if(!lock)sync(true)
 }
 function repaint(rebuild=true,fit=false,keepScroll=true){
@@ -210,7 +213,7 @@ async function back(){
  if(S.op){await go();search('op');return}
  if(['HK','MO','TW'].includes(S.c))return go(areaFor('CN'))
  if(S.c)return go({a:S.a,tab:1})
- if(S.a>=0||A.down||A.open||S.keep.length||S.cross||S.axis)return go()
+ if(S.a>=0||A.down||A.open||S.keep.length||S.cross||S.axis||S.globe)return go()
  A.map.fit()
 }
 function focusUI(){
@@ -264,7 +267,7 @@ function markDot(i){
  if(town())return pickStation(d.i)
  setProgress(d.f);const xy=t.meas.pt(d.f)
  locate(xy)
- popup(xy,d.n,tr().n+' · '+'进度 '+fmt(d.f*100)+'%',`<div class="actions">${i>0?slim('mark','上一处','chevron-left',i-1):''}${i<t.dots.length-1?slim('mark','下一处','chevron-right',i+1):''}</div>${d.id!==undefined?full('stop','查看站点','train-front',d.id):''}`)
+ popup(xy,d.n,tr().n+' · '+fmt(Math.round(t.km*d.f))+' km',`<div class="actions">${i>0?slim('mark','上一处','chevron-left',i-1):''}${i<t.dots.length-1?slim('mark','下一处','chevron-right',i+1):''}</div>${d.id!==undefined?full('stop','查看站点','train-front',d.id):''}`)
  sync(true)
 }
 
@@ -277,12 +280,13 @@ function hint(o,n){
  if(k==='city'&&v){a=v.n;b='城市轨道 · '+v.current.length+' 条线路记录'}
  if(k==='plan'&&plans[i]){a=plans[i].n;b=plans[i].status}
  if(k==='metro'){a=urban()?.keyLine[i]?.[1];b=town()?.n}
- if(k==='way'){a=DB.waynames?.[i];b=['铁路底网','窄轨','停用线路'][o.kind]}
  if(k==='mark'){a=A.trip?.dots[i]?.n;b='沿线位置 · 点击定位'}
  if(k==='ustop'){const p=urban()?.s[i];a=p?.[0];b=p?[...new Set(p[3].filter(l=>inEra(l)).map(l=>urban().keyLine[l[0]]?.[1]))].join(' / '):''}
  if(k==='track'){a=DB.tracks?.[i]?.name;b='铁路区段 · 点击查看'}
  if(k==='stop'){const p=DB.stops[i];a=p?.[0];b=p&&cn(p[1])}
  if(k==='event'){a=events.find(v=>v.year===i)?.n;b=i+' 年'}
+ if(k==='place'){a=i;b=DB.co[o.c]?cn(o.c):'放大查看周边'}
+ if(k==='way'){a=DB.waynames?.[i];b=['铁路底网','窄轨','停用线路'][o.kind]}
  return a?`<b>${esc(a)}</b><small>${esc(b)}${n>1?' · 共 '+n+' 条线路':''}</small>`:''
 }
 function clickMap(items,p){
@@ -294,10 +298,11 @@ function clickMap(items,p){
   if(t){drive('track',String(t.id)).catch(fail);return}
  }
  if(items.length>1&&['route','metro'].includes(k)){candidates(items);return}
- if(k==='way'){
-  const xy=A.map.reverse(...p)||h.loc
-  const near=DB.cities.find(v=>length(xy,[v.x,v.y])<.31)
-  return popup(xy,DB.waynames[i],(['铁路底网','窄轨','停用线路'][h.kind]+' · OpenStreetMap'),(near?cityRow(near):'')+'<div class="actions">'+full('near','查看周边','locate-fixed')+'</div>')
+ if(k==='place'||k==='way'){
+  const place=k==='place'
+  const xy=place?[h.x,h.y]:A.map.reverse(...p)||h.loc
+  const near=DB.cities.find(v=>length(xy,[v.x,v.y])<23)
+  return popup(xy,place?i:DB.waynames[i],place?DB.co[h.c]?cn(h.c):'城市':(['铁路底网','窄轨','停用线路'][h.kind]+' · OpenStreetMap'),(near?cityRow(near):'')+`<div class="actions">${full('near','查看周边','locate-fixed')+(place&&DB.areas.includes(h.c)?full('country','本地铁路','route',h.c):'')}</div>`)
  }
  drive(k,String(i),town()?String(S.u):'',false).catch(fail)
 }
@@ -425,7 +430,10 @@ async function drive(k,v='',z='',fromBox=false){
   return
  }
  if(k==='rewind'){stop();clearSelection();setProgress(0);sync(true);return}
- if(k==='fit'){clearSelection();A.following=false;A.map.fit();return}
+ if(k==='globe'&&root()){
+  erase();S.globe=!S.globe;A.map.globe.spin(52,25);toolbars();$('#layers').hidden=true;A.map.fit(false);sync(true);return
+ }
+ if(k==='fit'){clearSelection();A.following=false;if(S.globe)A.map.globe.spin(52,25);A.map.fit();return}
  if(k==='zoom')return A.map.zoom(i===1?1.62:1/1.62)
  if(k==='layers'){
   const b=$('#layers');b.hidden=!b.hidden
@@ -433,7 +441,7 @@ async function drive(k,v='',z='',fromBox=false){
   return
  }
  if(k==='layer'&&owns(A.settings,v)){
-  A.settings[v]=!A.settings[v];options();A.map.mark();return
+  A.settings[v]=!A.settings[v];options();A.map.globe.invalid=true;A.map.mark();return
  }
  if(k==='random'){
   const r=mapOnly()&&S.year===2026&&selected().length?selected():DB.routes
@@ -441,7 +449,7 @@ async function drive(k,v='',z='',fromBox=false){
  }
  if(k==='share'){
   sync(true)
-  const url=(location.protocol==='file:'?'':location.origin+location.pathname)+fragment()
+  let url=location.protocol==='file:'?'https://rail.samaritan.cn/'+fragment():location.href
   try{await navigator.clipboard.writeText(url);toast('已复制当前视图的链接')}catch{
    show('share','分享当前视图','share-2',`<input class="copybox" readonly value="${esc(url)}" aria-label="分享网址"><p class="note">复制网址，即可打开同一条线路或同一年代。</p>`,'short')
    $('.copybox').select()
@@ -546,6 +554,7 @@ async function start(){
  $('#boot').remove()
  document.body.classList.add('ready')
  A.map.mark()
+ idle(()=>pull('locations').then(p=>{DB.locations=p;A.map.mark()}).catch(()=>{}),420)
  idle(()=>loadTracks().catch(()=>{}),2100)
 }
 start().catch(e=>{
@@ -556,3 +565,4 @@ start().catch(e=>{
   $('#retry').onclick=()=>location.reload()
  }
 })
+

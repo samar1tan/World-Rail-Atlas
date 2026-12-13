@@ -46,7 +46,8 @@ export function updateGeometry(p){
   decode(l.journeys[j]).forEach(([x,y],i)=>i?path.lineTo(x,y):path.moveTo(x,y));
  }
  if([4,6].includes(p.id))path=l.dpath||l.path;
- if(p.id===5)pts.push(point(8.88548,19.18008));
+ if(p.id===5)pts.push(point(130.7595,33.8653));
  p.view={pts,path};
  return p.view
 }
+

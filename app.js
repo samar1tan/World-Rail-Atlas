@@ -34,7 +34,7 @@ function head(){
  $('#headtools').innerHTML=`<button class="searchbar" aria-label="搜索线路、车站、公司" data-act="search">${icon('search',19)}<span>搜索线路、车站、公司</span><kbd>/</kbd></button>
  <div class="tooldiv"></div><button data-act="connections" class="jp-links" aria-label="查询两站线路关系" title="查询两站线路关系">${icon('arrow-left-right',19)}<span>两站</span></button>${btn('saved','iconbtn bookmarks','我的收藏','bookmark',undefined,21)}${btn('about','iconbtn aboutbtn','使用帮助与数据来源','circle-help',undefined,21)}`;
  $('#mini').innerHTML=`<button data-act="pref" data-id="47" title="冲绳县" aria-label="冲绳县"><svg viewBox="0 0 130 88" class="inset" aria-hidden="true"></svg><span>冲绳${icon('chevron-right',13)}</span></button>`;
- $('#tools').innerHTML=`<button class="compass" data-act="north" title="恢复图向 / 适应屏幕" aria-label="恢复图向或适应屏幕"><div id="needle"><b></b><svg width="22" height="30" viewBox="0 0 22 30"><path fill="#e73c35" d="M11 0L19 17 11 14 3 17Z"/><path fill="#243850" d="M3 18L11 15 19 18 11 30Z"/></svg></div></button>
+ $('#tools').innerHTML=`<button class="compass" data-act="north" title="正北朝上 / 适应屏幕" aria-label="正北朝上或适应屏幕"><div id="needle"><b>N</b><svg width="22" height="30" viewBox="0 0 22 30"><path fill="#e73c35" d="M11 0L19 17 11 14 3 17Z"/><path fill="#243850" d="M3 18L11 15 19 18 11 30Z"/></svg></div></button>
  <div class="toolgroup zooms">${btn('zin','','放大','plus',undefined,22)}${btn('zout','','缩小','minus',undefined,22)}</div>
  <div class="toolgroup">${btn('fit','','回到当前范围','locate-fixed',undefined,21)}${btn('options','','地图选项','layers',undefined,20)}${btn('focus','','专注地图','maximize',undefined,19)}</div>`;
  $('#handle').innerHTML=icon('grip-vertical',24);
@@ -43,13 +43,17 @@ function head(){
 function miniMap(){
  const c=$('.inset');
  if(!c)return;
- const q=db.l[457].paths.flat(),xs=q.map(v=>v[0]),ys=q.map(v=>v[1]);
- const left=Math.min(...xs),top=Math.min(...ys),w=Math.max(...xs)-left,h=Math.max(...ys)-top;
- const k=Math.min(94/w,60/h);
- const pt=([x,y])=>[64+(x-left-w/2)*k,43+(y-top-h/2)*k];
- const pts=q.map(pt);
- const dots=db.l[457].pts.map(pt).filter((v,i,a)=>i%4===0||i===a.length-1);
- c.innerHTML=`<polyline points="${pts.join(' ')}" fill="none" stroke="#079dae" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${dots.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.4" fill="white" stroke="#078291" stroke-width="1.5"/>`).join('')}`;
+ let p=point(127.83,26.46),s=98;
+ let d='',r='';
+ for(const w of db.land[0][46]){
+  let x=0,y=0,i=0;
+  const val=()=>{let n=0,b=0,t;do{t=w.charCodeAt(i++)-63;n|=(t&31)<<b;b+=5}while(t>=32);return n&1?~(n>>1):n>>1};
+  let a=[];
+  while(i<w.length){x+=val();y+=val();a.push([Math.round((x/1e5-p[0])*s+64),Math.round((y/1e5-p[1])*s+43)])}
+  if(a.some(([u,v])=>u>0&&u<130&&v>0&&v<88))d+='M'+a.join('L')+'Z'
+ }
+ const pts=db.l[457].pts.map(([x,y])=>[(x-p[0])*s+64,(y-p[1])*s+43]);
+ c.innerHTML=`<path d="${d}" fill="#e7f1dd" stroke="#9ebeb6" stroke-width="1"/><polyline points="${pts.join(' ')}" fill="none" stroke="#079dae" stroke-width="3" stroke-linecap="round"/>`;
 }
 function counts(ls=rows(),pref=prefList(st)){
  const values=stats(ls,pref);
@@ -135,7 +139,7 @@ function routeView(){
  <div class="routeHeader" style="--lc:${color}"><div class="titlewrap">${avatar(l)}<div><h1>${displayName(l)}</h1><small>${l.ja}</small></div></div>
  <div class="lineChips">${l.id>=606?chip(shortCo(l),'book',3):l.id===597?chip(shortCo(l),'book',1):chip(shortCo(l),'op',co.id)}${chip(typeDetail(l),'concept',0)}${l.st.length>1?chip('查两站关系','viaLine',l.id,'',icon('route',14)):''}</div>
  <div class="lineStats"><div><b>${early?4:l.st.length}</b> 站</div>
- ${l.parts&&l.id!==601?'':`<div title="${l.kmOfficial?'营业里程':'原始线形测算长度，含支线'}">${l.kmOfficial?'':'约 '}<b>${early?2.2:l.kmOfficial||l.km}</b> km</div>`}
+ ${l.parts&&l.id!==601?'':`<div title="${l.kmOfficial?'营业里程':'地图线形测算长度，含支线'}">${l.kmOfficial?'':'约 '}<b>${early?2.2:l.kmOfficial||l.km}</b> km</div>`}
  ${l.open?`<div title="最早开通年份"><b>${l.open}</b> 年起</div>`:''}</div>
  ${l.id===410?`<div class="segment gtime">${tab('1927 · 首段','ginza',1,!!st.pastGinza)}${tab('全线 · 19 站','ginza',0,!st.pastGinza)}</div>`:''}
  </div>
@@ -155,9 +159,9 @@ function stopView(){
  const same=z.ls.filter(q=>q!==l&&!l?.parts?.includes(q.id)).sort(byRank);
  let services=z.services.filter(q=>q!==l);
  const close=btn('closeStop','iconbtn','关闭车站','x');
- const nearby=db.s.filter(t=>t.id!==z.id&&!z.walk.includes(t)&&dist(t.pos,z.pos)<.0075).sort((a,b)=>dist(a.pos,z.pos)-dist(b.pos,z.pos)).slice(0,4);
+ const nearby=db.s.filter(t=>t.id!==z.id&&!z.walk.includes(t)&&dist(t.pos,z.pos)*111.32*Math.cos(Math.atan(Math.sinh(z.pos[1]*Math.PI/180)))<.55).sort((a,b)=>dist(a.pos,z.pos)-dist(b.pos,z.pos)).slice(0,4);
  const area=PN[z.p]+(z.city?' · '+z.city:'');
- const extra=nearby.length?`<div class="nearby"><small>图上邻近站 · 请核对换乘条件</small><div>${nearby.map(q=>chip(q.n,'station',q.id)).join('')}</div></div>`:'';
+ const extra=nearby.length?`<div class="nearby"><small>邻近站 · 直线距离约 550 米内</small><div>${nearby.map(q=>chip(q.n,'station',q.id)).join('')}</div></div>`:'';
  const head=`<div class="stopHead"><div><small>${l?stationCode(l,idx)+'　':''}${area}</small><h2>${z.n}<small>${z.ja===z.n?'':z.ja}</small></h2></div>${saveBtn('s',z.id)}${l?close:btn('share','iconbtn','复制视图链接','share-2')}</div>`;
  return `${!l?topBar('地图','', 'closeStop'):''}${head}<div class="scroll stopContent">
  ${l?`<div class="stopNav">${idx>(st.pastGinza?15:0)?chip(l.st[idx-1].n,'station',l.st[idx-1].id,'',icon('chevron-left',14)):'<span></span>'}
@@ -175,9 +179,9 @@ function storyView(){
  const [title,desc,r,l]=stories[st.year];
  return `${topBar('回到 2025 年',btn('share','iconbtn','复制视图链接','share-2'),'today')}
  <div class="scroll story">${st.year===1950?art(2):st.year<=1987?art(3):cover(r)}<div class="storybody"><span class="kicker">铁路变迁　/　${st.year}</span><h1>${title}</h1><p>${desc}</p>
- ${chart(st.year)}<div class="segmentsDate"><span>${sample('#19886a')}传统干线选段</span><span>${sample('#e62e3c')}当年新干线</span></div>
+ ${chart(st.year)}<div class="segmentsDate"><span>${sample('#19886a')}沿线仍有铁路</span><span>${sample('#de7d1f')}今已远离路网</span><span>${sample('#e62e3c')}当年新干线</span></div>
  <button class="compareButton ${st.compare?'active':''}" data-act="compare">${icon('columns-2',19)}${st.compare?'退出分屏对照':'与 2025 年对照'}</button>
- <p class="fine">${st.compare?'拖动分界线，左侧是所选年份，右侧是 2025 年。':''}历史图借用现有站序示意当年新干线开通范围。绿线仅选取部分传统干线作参考，未还原历史站位与支线。</p>
+ <p class="fine">${st.compare?'拖动分界线，左侧是所选年份，右侧是 2025 年。':''}历史图按铁路与 2025 年轨道的空间接近程度着色。橙色表示偏离约 1 公里以上，也可能是改线。适合在全国或地区尺度观察。</p>
  ${lab('从今天看这条线')+row(db.l[l])}
  <div class="inlineList">${textLink('book','从 1872 年开始看',4)}${textLink('about','数据说明')}</div></div></div>
  ${footer('查看当年全国图','historicHome','map')}`
@@ -287,9 +291,9 @@ function area(r=-1,p=0){
 }
 function routeLink(id){
  const l=db.l[id];let sel={};
-
+ 
  if(st.op<0||paired(st)){
-
+  
   const ps=Array.from(l.p),all=Array.from(new Set(ps.map(regionOf)));
   if(ps.length===1)sel={p:ps[0],r:regionOf(ps[0])};
   else if(all.length===1)sel={p:0,r:all[0]};
@@ -451,9 +455,8 @@ function doIt(a,id,pos){
  }
  if(a==='share'){
   shareState();
-  const shareURL=(location.protocol==='file:'?'':location.origin+location.pathname)+location.hash;
-  const fallback=()=>openDialog('share','分享当前视图',`<p>复制链接，打开相同的线路、地区或年代。</p><input type="text" class="copyInput" value="${esc(shareURL)}" readonly>`,'compact');
-  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(shareURL).then(()=>notice('已复制当前视图链接'),fallback);else fallback();
+  const fallback=()=>openDialog('share','分享当前视图',`<p>复制链接，打开相同的线路、地区或年代。</p><input type="text" class="copyInput" value="${esc(location.href)}" readonly>`,'compact');
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(location.href).then(()=>notice('已复制当前视图链接'),fallback);else fallback();
   return
  }
  closeModal();map.hideHint();
@@ -531,7 +534,7 @@ function doIt(a,id,pos){
   }
   case 'rideReset':stopPlays();st.station=-1;progress=st.pastGinza?15:0;render({fit:true});break;
   case 'exitRide':nav(area(st.r,st.p));break;
-
+  
   case 'firstMetro':nav({...routeLink(410),pastGinza:true});break;
   case 'applyFilter':nav({...baseState(),filters:[id]});break;
   case 'companyView':nav({...baseState(),mode:1,filters:allSel(1)});break;
@@ -540,7 +543,7 @@ function doIt(a,id,pos){
 }
 function optionList(){
  const el=$('#options');
- el.innerHTML=`<b>线路图显示</b><div class="miniZoom">${btn('zin','','放大','plus')+btn('zout','','缩小','minus')}</div>${[['showRegions','地区入口'],['labelsOn','地名与站名'],['gridOn','辅助网格']].map(([k,n])=>`<button role="switch" aria-checked="${map[k]}" ${act('settings',k)}>${n}<i></i></button>`).join('')}<hr>${textLink('share',icon('share-2',16)+' 复制视图链接')}`
+ el.innerHTML=`<b>地图显示</b><div class="miniZoom">${btn('zin','','放大','plus')+btn('zout','','缩小','minus')}</div>${[['showRegions','地区入口'],['labelsOn','地名与站名'],['terrainOn','地形晕渲'],['streetsOn','街道与水系']].map(([k,n])=>`<button role="switch" aria-checked="${map[k]}" ${act('settings',k)}>${n}<i></i></button>`).join('')}<hr>${textLink('share',icon('share-2',16)+' 复制视图链接')}`
 }
 
 
@@ -751,7 +754,5 @@ async function init(){
  map=new RailMap(st,doIt);map.post=()=>{if(following)follow(map,progress,true)};bind();map.render();const args=new URLSearchParams(location.hash.slice(1));shareState();restorePair(args);
  $('#load').remove();
 }
-init().catch(e=>{console.error(e);$('#load').innerHTML='<b>地图加载未完成</b><button class="bigButton" id="retryjp">重新加载</button>'})
+init().catch(e=>{console.error(e);$('#load').innerHTML='<b>地图加载未完成</b><button class="bigButton" onclick="location.reload()">重新加载</button>'})
 
-
-document.addEventListener('click',e=>{if(e.target.id==='retryjp')location.reload()})

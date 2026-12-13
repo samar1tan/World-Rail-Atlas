@@ -75,3 +75,4 @@ export function follow(map,p,active){
  marker.style.setProperty('--lc',routeColor(l,p));
  marker.style.transform=`translate3d(${x-15}px,${y-40}px,0)`;
 }
+

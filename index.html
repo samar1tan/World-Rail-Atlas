@@ -8,24 +8,26 @@
 <title>世界铁道图鉴 · World Rail Atlas</title>
 <meta name="description" content="从六大洲的铁道到一座地铁站。探索各地列车、轨道、公司与城市，沿地形巡游，比较不同年代，看新的铁路将通向哪里。">
 <meta property="og:title" content="世界铁道图鉴 · World Rail Atlas">
-<meta property="og:description" content="任选一条线路，跟随列车前进，走近六大洲的铁路。">
+<meta property="og:description" content="在地图上追一趟列车，走近六大洲的铁路。">
 <meta property="og:type" content="website">
 <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
 <script src="./world/compat.js"></script>
 <link rel="preload" href="./assets/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./world/trip1.webp" as="image">
+<link rel="preload" href="./world/vista.webp" as="image">
 <link rel="preload" href="./world/trips.bin" as="fetch" crossorigin>
+<link rel="preload" href="./world/land.bin" as="fetch" crossorigin>
 <link rel="stylesheet" href="./world/atlas.css">
 </head>
 <body>
 <header class="top">
-<button class="brand" data-do="home" aria-label="世界铁道图鉴，返回世界线路图"><img src="./assets/mark.svg" alt="" height="42" width="42"><span>世界铁道图鉴<small>WORLD RAIL ATLAS</small></span></button>
+<button class="brand" data-do="home" aria-label="世界铁道图鉴，返回世界地图"><img src="./assets/mark.svg" alt="" height="42" width="42"><span>世界铁道图鉴<small>WORLD RAIL ATLAS</small></span></button>
 <nav id="mainnav" aria-label="主导航"></nav>
 <div id="head"></div>
 </header>
 <main id="atlas">
-<section id="earth" aria-label="世界铁路交互线路图">
-<canvas id="map" tabindex="0" role="application" aria-label="可用方向键移动线路图，按加减号缩放。按斜杠搜索，或通过上方索引选择地点和线路。"></canvas>
+<section id="earth" aria-label="世界铁路交互地图">
+<canvas id="map" tabindex="0" role="application" aria-label="可用方向键移动地图，按加减号缩放。按斜杠搜索，或通过上方索引选择地点和线路。"></canvas>
 <canvas id="marker" aria-hidden="true"></canvas>
 <div id="placards"></div>
 <div id="hint" hidden></div>
@@ -33,8 +35,8 @@
 <div id="split" tabindex="0" role="slider" aria-valuemin="6" aria-valuemax="94" aria-label="分屏比较分界位置" hidden></div>
 <div id="crumb"></div>
 <div id="tools"></div><div id="layers" hidden></div>
-
-<div id="credits"><button data-do="about">数据来源</button><span class="schematic">示意图 · 不按比例</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></div>
+<div id="scale"></div>
+<div id="credits"><button data-do="about">数据来源</button><span id="streetCredit" hidden><a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · </span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></div>
 <aside id="panel" aria-label="探索面板" class="paper"></aside>
 <div id="shutter"></div>
 <div id="dock" class="paper" aria-label="时间轴与线路巡游"></div>

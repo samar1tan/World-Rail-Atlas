@@ -154,3 +154,4 @@ export function drawTracks(atlas){
   if(A.settings.names||main)atlas.label(a[0],p,{item,size:main?15:small()?11.6:12.5,bold:main?780:650,ink:main?'#972620':'#24415f',gap:main?11:7,dir:i===15282?['l','t','b','r']:['r','l','t','b']})
  }
 }
+

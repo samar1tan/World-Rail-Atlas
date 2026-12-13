@@ -7,7 +7,12 @@ export function makeTrip(){
   let dots=[]
   if(pts){
    for(let j=0;j<pts.length;j++){
-    const [n,x,y,f]=pts[j]
+    let [n,x,y]=pts[j],d=Infinity,k=0
+    for(let i=0;i<meas.p.length;i++){
+     let p=meas.p[i],q=length(p,[x,y])
+     if(q<d){d=q;k=i}
+    }
+    let f=j===0?0:j===pts.length-1?1:meas.l[k]/(meas.d||1)
     dots.push({n,f,loc:[x,y],id:r.stops?.[j]})
    }
    dots.sort((a,b)=>a.f-b.f)
@@ -20,7 +25,7 @@ export function makeTrip(){
   if(!way?.[0]||way[1].length<2)return
   const meas=measured(decode(way[0],100000))
   const dots=way[1].map(([i,f])=>({n:data.s[i][0],f:f/100000,i})).sort((a,b)=>a.f-b.f)
-  A.trip={meas,dots,cl:local()[4],km:null}
+  A.trip={meas,dots,cl:local()[4],km:meas.d}
   if(S.st>=0){let s=dots.find(k=>k.i===S.st);if(s)A.progress=s.f}
  }
 }
@@ -52,7 +57,7 @@ export function setProgress(p,silent=false){
   $('.sliderpath').style.setProperty('--pos',100*A.progress+'%')
   name.textContent=t.dots[i].n
   $('#rideHint').textContent=(town()?'沿线巡游':keyPoints[S.r]?'沿线地标':'沿线附近')+' · '+(i+1)+'/'+t.dots.length
-  $('#covered').textContent=fmt(100*A.progress)+'%'
+  $('#covered').textContent=fmt(Math.round(t.km*A.progress*(t.km<40?10:1))/(t.km<40?10:1))+' km'
   input.setAttribute('aria-valuetext',name.textContent+' '+$('#covered').textContent)
   if($('#ground')&&$('.mount')){
    const h=Math.round(t.e[Math.round(A.progress*(t.e.length-1))])

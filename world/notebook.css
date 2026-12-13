@@ -170,6 +170,7 @@
 }
 @media(max-width:380px){.booktile .clocktxt{position:static;align-self:flex-start}.booktile .clocktxt svg{display:inline}.booktile .clocktxt{font-size:.64rem}}
 
+
 /* Historical episodes, present-day comparison, project drawings. */
 .periods{display:flex;align-items:stretch;margin:16px 0 11px;gap:0}
 .periods button{position:relative;isolation:isolate;display:grid;justify-items:center;min-width:0;flex:1;gap:4px;padding:6px 0;color:#92503c;line-height:1.4;font-size:13px;border-radius:9px}

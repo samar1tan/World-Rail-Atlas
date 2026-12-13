@@ -35,3 +35,4 @@ export function mobileBar(s){
  return `<div class="mSummary" style="${style}"><div class="mTitle">${act}<button data-act="${doMain}"><b>${title}</b>${icon('chevron-down',16)}<small>${s.vs>=0&&op?'<span style="color:'+(op.id<6&&s.vs<6?OC[op.id]:'#146cc0')+'">● '+op.ls.length+' 条</span>　<span style="color:'+(op.id<6&&s.vs<6?OC[s.vs]:'#de6632')+'">● '+db.o[s.vs].ls.length+' 条</span>':sub}</small></button>${illustration}</div>
  <div class="mAction"><button data-act="${action}">${icon(ic,16)}${cta}</button>${extra}${s.year===2025&&s.line<0&&s.station<0&&s.op<0?`<button data-act="regionlist">${icon('map',16)}地区</button>`:`<button data-act="share">${icon('share-2',16)}分享</button>`}</div></div>`
 }
+

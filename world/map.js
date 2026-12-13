@@ -1,12 +1,21 @@
 import {track,hub,span,drawTracks,drawStationLines} from './tracks.js'
-import {$,$$,A,S,DB,C,types,esc,small,reduced,clamp,fmt,cn,belongs,covers,act,opn,continent,icon,btn,decode,bnd,length,distance,intersect,inBox,visible,color,selected,tr,tr2,town,urban,local,inEra,mActive,loadStops,areaList,pull,around,defer,asynccatch} from './core.js'
+import {$,$$,A,S,DB,C,types,esc,small,reduced,clamp,fmt,cn,belongs,covers,act,opn,continent,icon,btn,decode,bnd,length,distance,intersect,inBox,decodeMap,visible,color,selected,tr,tr2,town,urban,local,inEra,mActive,loadStops,areaList,pull,around,defer,asynccatch,D,EARTH} from './core.js'
 import {plans,events} from './content.js'
+import {Globe} from './globe.js'
+import {StreetLayer} from './street.js'
 const TAU=Math.PI*2,WHITE='#ffffff',INK='#1c334b',SEA='#c7e6ef',MUTE='#607987'
 const heart=()=>!S.hub&&S.track<0&&S.a<0&&!S.c&&!S.op&&!S.versus&&S.r<0&&S.u<0&&S.stop<0&&S.plan<0
 const curve=(t)=>t*t*(3-2*t)
 const tween=(a,b,t)=>a*(1-t)+b*t
 const em=(size,weight=600)=>weight+' '+size+'px Inter,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif'
 const hit=(p,q,r)=>{let x=r[0]-q[0],y=r[1]-q[1],k=clamp(((p[0]-q[0])*x+(p[1]-q[1])*y)/(x*x+y*y||1),0,1);return Math.hypot(p[0]-q[0]-x*k,p[1]-q[1]-y*k)}
+const inside=(x,y,p)=>{
+ let w=false;for(let i=0,j=p.length-1;i<p.length;j=i++){
+  let a=p[i],b=p[j]
+  if((a[1]>y)!=(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])w=!w
+ }
+ return w
+}
 function circle(c,p,r,bg,ink,w=1.6){
  c.beginPath();c.arc(p[0],p[1],r,0,TAU);c.fillStyle=bg;c.fill()
  if(ink){c.lineWidth=w;c.strokeStyle=ink;c.stroke()}
@@ -15,11 +24,19 @@ export class Atlas{
  constructor(){
   this.canvas=$('#map');this.ctx=this.canvas.getContext('2d',{alpha:false})
   this.mc=$('#marker');this.pen=this.mc.getContext('2d')
-  this.view=null;this.raf=0;this.orbit=0;this.busy=false;this.active=0
+  this.globe=new Globe();this.images={};this.view=null;this.raf=0;this.orbit=0;this.busy=false;this.active=0
   this.cam=null;this.mode='';this.pointers=new Map()
+  this.street=new StreetLayer(()=>this.mark())
   this.bind()
   this.resize(true)
+  for(const k of ['vista','mesh0','mesh1','mesh2'])this.image(k)
   new ResizeObserver(()=>{if(this.width!==this.canvas.clientWidth||this.height!==this.canvas.clientHeight)this.resize()}).observe($('#earth'))
+ }
+ image(k){
+  if(this.images[k])return
+  const im=this.images[k]=new Image()
+  im.onload=()=>{this.globe.invalid=true;this.mark()}
+  im.src='./world/'+k+'.webp'
  }
  mark(){
   if(this.raf)return
@@ -42,8 +59,9 @@ export class Atlas{
   if(mob)rh=Math.min(h*.85,Math.max(h*.32,rh))
   const rw=w-l-rr
   const mx=l+rw/2, my=top+rh/2
-  const lo=Math.min(rw/322,rh/170)
+  const lo=Math.min(rw/338,rh/175)
   this.framebox={w:rw,h:rh,mx,my,lo,l,r:w-rr,top,bottom}
+  this.globe.viewport(this.framebox)
   return this.framebox
  }
  resize(initial=false){
@@ -58,10 +76,16 @@ export class Atlas{
  }
  desired(bb,extra=1.15,max=36000){
   const f=this.framebox
-  if(!bb||bb[0]>bb[2])return {x:159,y:82,s:f.lo}
-  const [x1,y1,x2,y2]=bb,dx=Math.max(.0007,x2-x1),dy=Math.max(.0007,y2-y1)
-  const s=Math.min(f.w/(dx*extra),f.h/(dy*extra),max)
-  return {x:(x1+x2)/2,y:(y1+y2)/2,s:clamp(s,f.lo,38000)}
+  if(!bb||bb[0]>bb[2])return {x:9,y:13,s:f.lo}
+  const [x1,y1,x2,y2]=bb,x=(x1+x2)/2,y=(y1+y2)/2
+  const dy=Math.max(.0004,y2-y1),dx=Math.max(.0007,x2-x1)
+  const wf=f.w/(dx*extra),hf=f.h*Math.max(.24,Math.cos(y*D))/(dy*extra)
+  let s=Math.min(wf,hf,max)
+  if(s<f.lo*3.3){
+   const sc=clamp((3.3-s/f.lo)/2.1,0,1)
+   s=Math.min(wf,hf/(1+(1.22*Math.cos(y*D)-1)*sc),max)
+  }
+  return {x,y,s:clamp(s,f.lo,38000)}
  }
  boundsFor(){
   if(S.hub)return span(hub.stops)
@@ -90,12 +114,13 @@ export class Atlas{
  }
  fit(animated=true){
   this.frame()
+  if(S.globe){this.globe.zoom=1;this.globe.viewport(this.framebox)}
   const bb=this.boundsFor()
   this.fly(this.desired(bb,bb?S.u>=0?1.14:S.plan>=0?1.48:tr()?1.25:S.c?1.11:1.05:1),animated)
  }
  fly(next,animated=true){
   const id=++this.active;this.hover=null;$('#hint').hidden=true
-  if(!this.cam||!animated||reduced()){
+  if(!this.cam||!animated||reduced()||S.globe){
    this.cam=next;this.orbit=0;this.paint();return
   }
   const from={...this.cam},duration=clamp(290+Math.abs(Math.log(next.s/from.s))*85,300,750)
@@ -118,14 +143,29 @@ export class Atlas{
  }
  setup(){
   const {x,y,s}=this.cam,f=this.framebox
-  this.ratio=s/f.lo;this.moving=this.busy||!!this.orbit;this.sy=s
-  this.project=(u,v)=>[f.mx+(u-x)*s,f.my+(y-v)*s]
-  this.reverse=(u,v)=>[x+(u-f.mx)/s,y-(v-f.my)/s]
-  this.view=[...this.reverse(-32,this.height+32),...this.reverse(this.width+32,-32)]
-  this.onWorld=this.ratio<1.84
+  this.ratio=s/f.lo;this.moving=this.busy||!!this.orbit
+  this.mix=curve(clamp((3.3-this.ratio)/2.08,0,1))
+  this.sy=s*tween(1/Math.max(.235,Math.cos(y*D)),1.235,this.mix)
+  this.k=.000055*this.mix
+  this.ortho=S.globe
+  if(S.globe)this.globe.viewport(f)
+  this.project=S.globe?this.globe.coordinate:(a,b)=>[f.mx+(a-x)*s*(1-b*b*this.k),f.my+(y-b)*this.sy]
+  this.reverse=S.globe?(a,b)=>this.globe.reverse(a,b):(a,b)=>{
+   const t=y-(b-f.my)/this.sy
+   return [x+(a-f.mx)/(s*(1-t*t*this.k)),t]
+  }
+  if(this.mix>.12||this.ortho)this.view=[-184,-88,184,88]
+  else{
+   const a=this.reverse(-32,this.height+32),b=this.reverse(this.width+32,-32)
+   this.view=[a[0],Math.max(-85,a[1]),b[0],Math.min(85,b[1])]
+  }
+  this.onWorld=this.ratio<1.84||S.globe
  }
  zoom(factor,point){
   this.orbit=0;this.active++;const f=this.framebox
+  if(S.globe){
+   this.globe.zoom=clamp(this.globe.zoom*factor,.8,2.7);this.globe.viewport(f);this.touch();return
+  }
   let [X,Y]=point||[f.mx,f.my],g=this.reverse(X,Y)
   this.cam.s=clamp(this.cam.s*factor,f.lo*.9,38000)
   this.anchor(g,X,Y)
@@ -133,8 +173,11 @@ export class Atlas{
  }
  anchor(p,x,y){
   if(!p)return
-  this.cam.y=clamp(p[1]+(y-this.framebox.my)/this.cam.s,-8,174)
-  this.cam.x=clamp(p[0]-(x-this.framebox.mx)/this.cam.s,-8,331)
+  for(let j=0;j<3;j++){
+   this.setup()
+   this.cam.y=clamp(p[1]+(y-this.framebox.my)/this.sy,-72,80)
+   this.cam.x=clamp(p[0]-(x-this.framebox.mx)/(this.cam.s*Math.max(.5,1-p[1]**2*this.k)),-177,177)
+  }
   this.setup()
  }
  bind(){
@@ -148,7 +191,7 @@ export class Atlas{
    if(e.button>0||!this.cam)return
    el.setPointerCapture(e.pointerId);this.active++;this.orbit=0
    const p=point(e);this.pointers.set(e.pointerId,p)
-   this.grab={p,g:this.reverse(...p),t:performance.now(),moved:false}
+   this.grab={p,g:this.reverse(...p),geo:[this.globe.lon,this.globe.lat],t:performance.now(),moved:false}
    if(this.pointers.size>=2){
     let [a,b]=[...this.pointers.values()]
     this.pinch=distance(a,b);this.grab.moved=true
@@ -171,7 +214,8 @@ export class Atlas{
    }
    if(!d||distance(p,d.p)<4&&!d.moved)return
    d.moved=true;el.style.cursor='grabbing'
-   this.anchor(d.g,...p)
+   if(S.globe){const speed=61/this.globe.r;this.globe.spin(d.geo[0]-(p[0]-d.p[0])*speed,d.geo[1]+(p[1]-d.p[1])*speed)}
+   else this.anchor(d.g,...p)
    A.following=false;this.touch()
   })
   const up=e=>{
@@ -179,7 +223,7 @@ export class Atlas{
    const p=point(e),g=this.grab;this.pointers.delete(e.pointerId)
    if(this.pointers.size===1){
     const a=[...this.pointers.values()][0]
-    this.grab={p:a,g:this.reverse(...a),moved:true};return
+    this.grab={p:a,g:this.reverse(...a),moved:true,geo:[this.globe.lon,this.globe.lat]};return
    }
    el.style.cursor='grab';this.grab=null
    if(!g?.moved&&e.type==='pointerup'&&distance(g.p,p)<6){
@@ -199,110 +243,94 @@ export class Atlas{
    else if(e.key==='Home')this.fit()
    else if(['ArrowLeft','ArrowUp','ArrowRight','ArrowDown'].includes(e.key)){
     const x=+(e.key==='ArrowRight')-+(e.key==='ArrowLeft'),y=+(e.key==='ArrowUp')-+(e.key==='ArrowDown')
-    {
-     this.cam.x=clamp(this.cam.x+x*69/this.cam.s,-8,331)
-     this.cam.y=clamp(this.cam.y+y*69/this.sy,-8,174)
+    if(S.globe)this.globe.spin(this.globe.lon+10*x,this.globe.lat+10*y)
+    else{
+     this.cam.x=clamp(this.cam.x+x*69/this.cam.s,-177,177)
+     this.cam.y=clamp(this.cam.y+y*69/this.sy,-72,80)
     }
     this.touch()
    }else return
    e.preventDefault()
   })
  }
- backdrop(){
-  const c=this.ctx,{width:w,height:h}=this
-  const bg=c.createLinearGradient(0,0,w*.35,h)
-  bg.addColorStop(0,'#eef6fa');bg.addColorStop(.54,'#f8fbfb');bg.addColorStop(1,'#edf4f8')
-  c.fillStyle=bg;c.fillRect(0,0,w,h)
-  if(A.settings.grid){
-   const {s}=this.cam,step=2**Math.ceil(Math.log2(18/s))*s
-   const [x,y]=this.project(0,0)
-   c.fillStyle='#2771a427';c.beginPath()
-   for(let i=x%step;i<w;i+=step)for(let j=y%step;j<h;j+=step){
-    c.moveTo(i+1,j);c.arc(i,j,.95,0,TAU)
+ tex(name,alpha=1){
+  const img=this.images[name];if(!img?.naturalWidth)return
+  const c=this.ctx,f=this.framebox,{x,y,s}=this.cam
+  const a=this.sy*170,u=f.my+(y-85)*this.sy
+  c.globalAlpha=alpha
+  if(this.k<.00000001){
+   const x0=f.mx+(-180-x)*s
+   c.drawImage(img,x0,u,s*360,a)
+  }else{
+   const dy=2
+   for(let top=Math.max(0,u);top<Math.min(this.height,u+a)-.01;top+=dy){
+    const h=Math.min(u+a-top,dy),lat=85-170*(top-u+h*.5)/a,ratio=1-this.k*lat*lat
+    c.drawImage(img,0,(top-u)*img.height/a,img.width,h*img.height/a,f.mx+(-180-x)*s*ratio,top,s*360*ratio,h+.44)
    }
-   c.fill()
-   c.strokeStyle='#4183a62c';c.lineWidth=.95;c.beginPath()
-   for(let i=x%(step*5);i<w;i+=step*5)for(let j=y%(step*5);j<h;j+=step*5){
-    c.moveTo(i-3,j);c.lineTo(i+3,j);c.moveTo(i,j-3);c.lineTo(i,j+3)
-   }
-   c.stroke()
   }
-  if(A.settings.mesh&&!town()&&(tr()||S.stop>=0||S.year===3000||S.year<2026&&!S.compare)){
-   c.globalAlpha=tr()||S.stop>=0?.36:.23
-   for(const t of DB.routes)if(intersect(this.view,t.bnd)){
-    this.drawPath(t.points,'#86a6b7',clamp(1.21+this.cam.s*.003,1.21,2.65))
-   }
-   c.globalAlpha=1
-  }
+  c.globalAlpha=1
  }
- infrastructure(){
-  const {s}=this.cam,c=this.ctx
-  if(town()||S.year!==2026||![A.settings.mesh,A.settings.ng,A.settings.du].some(Boolean))return
-  const mode=tr()||town()||S.hub||track()?0:1
-  let detailed=false
-  if(s>=35&&!this.moving){
-   for(const [k,b] of Object.entries(DB.rail)){
-    if(!intersect(this.view,b))continue
-    if(DB.maps[k]===undefined){
-     DB.maps[k]=null
-     Promise.all([pull('rails'+k),pull('waynames')]).then(([rows,n])=>{DB.waynames=n;DB.maps[k]=rows;this.mark()}).catch(()=>{DB.maps[k]=false})
-    }
+ geography(){
+  const c=this.ctx,{s}=this.cam,P=this.project,box=this.view
+  const grad=c.createLinearGradient(0,0,this.width*.17,this.height)
+  grad.addColorStop(0,'#c4e2ed');grad.addColorStop(.54,'#d4edf3');grad.addColorStop(1,'#bedfeb')
+  c.fillStyle=grad;c.fillRect(0,0,this.width,this.height)
+  if(s>15&&!this.images.relief)this.image('relief')
+  if(s>14&&!DB.detail&&!this.moving&&!this.detailPending){
+   this.detailPending=true;pull('shores').then(p=>{DB.detail=decodeMap(p);this.mark()}).catch(()=>this.detailPending=false)
+  }
+  const land=(s>=15&&DB.detail)||DB.land
+  this.geos=land.countries
+  const all=new Path2D(),one=new Path2D(),two=new Path2D(),lakes=new Path2D(),water=new Path2D()
+  const add=(o,path,close=true)=>{
+   if(!intersect(o.b,box))return
+   const p=o.p,[x,y]=P(...p[0]);path.moveTo(x,y)
+   for(let i=1;i<p.length;i++){const q=P(p[i][0],p[i][1]);path.lineTo(q[0],q[1])}
+   if(close)path.closePath()
+  }
+  for(const co of land.countries){
+   let a=S.c?co.c===S.c:S.a>=0&&continent(co.c)===S.a&&S.plan<0
+   for(const o of co.parts){
+    add(o,all)
+    if(a)add(o,one)
+    if(co.c===S.versus)add(o,two)
    }
   }
-  if(s>=35){
-   detailed=true
-   for(const [k,b] of Object.entries(DB.rail)){
-    if(!intersect(this.view,b))continue
-    if(!DB.maps[k]){detailed=false;continue}
-    const pix=this.project,track=[A.settings.mesh,A.settings.ng,A.settings.du]
-    const bundle=[new Path2D(),new Path2D(),new Path2D()]
-    for(const row of DB.maps[k]){
-     if(!track[row[0]]||!intersect(row[2],this.view))continue
-     const [tag,n,bnd0]=row,path=bundle[tag]
-     if(!row.parts)row.parts=row[3].map(g=>{let p=decode(g);return {p,b:bnd(p)}})
-     for(const o of row.parts){
-      if(!intersect(o.b,this.view))continue
-      let ppoints=s>140&&!this.moving&&n&&!town()?[]:null
-      for(let i=0;i<o.p.length;i++){
-       let q=pix(o.p[i][0],o.p[i][1])
-       if(i===0)path.moveTo(...q);else path.lineTo(...q)
-       if(ppoints)ppoints.push(q)
-      }
-      if(ppoints)this.rails.push({key:'way',id:n,kind:tag,pix:ppoints,geo:o.b,loc:o.p[Math.floor(o.p.length/2)]})
-     }
-    }
-    const faded=S.year<2026||!mode||S.keep.length||S.op
-    const inks=[faded?'#49697d49':'#69849b95','#a150b9bb','#ab633dc9']
-    for(let j=0;j<3;j++){
-     c.strokeStyle=inks[j];c.lineWidth=(j?1.85:1)*clamp(.81+s/1100,.74,2.4)
-     if(j===2)c.setLineDash([3.5,3]);c.stroke(bundle[j]);c.setLineDash([])
-    }
+  c.lineWidth=s>50?17:10;c.strokeStyle='#5fabc61a';c.stroke(all)
+  c.lineWidth=s>50?6:4;c.strokeStyle='#9acdda72';c.stroke(all)
+  c.fillStyle=A.settings.relief?'#edf0db':'#f8f7f1';c.fill(all,'evenodd')
+  if(A.settings.relief){
+   c.save();c.clip(all,'evenodd')
+   this.tex(s>15&&this.images.relief?.naturalWidth?'relief':'vista',s>130?.38:s>50?.69:.94)
+   c.restore()
+  }
+  if((S.c||S.a>=0)&&!town()&&S.r<0&&S.stop<0){
+   c.fillStyle=S.versus?'#eb423e24':'#fffbc637';c.fill(one,'evenodd')
+   c.strokeStyle=S.versus?'#e84643':'#bc825d';c.lineWidth=1.52;c.stroke(one)
+   if(S.versus){c.fillStyle='#1586e82a';c.fill(two,'evenodd');c.strokeStyle='#157add';c.stroke(two)}
+  }
+  c.lineWidth=s<8?.62:1;c.strokeStyle=s<8?'#98aeaa':'#b4bdb0';c.stroke(all)
+  for(const o of land.lakes)add(o,lakes)
+  c.fillStyle='#bfdfeb';c.fill(lakes,'evenodd')
+  if(A.settings.rivers&&s>6){
+   for(const o of land.water)add(o,water,false)
+   c.strokeStyle=s>60?'#8ac4de':'#95cce0a3';c.lineWidth=s>280?1.65:s>100?1.3:.8;c.stroke(water)
+  }
+  if(s<15){
+   c.beginPath()
+   for(let y=-75;y<=75;y+=15){c.moveTo(...P(-192,y));c.lineTo(...P(192,y))}
+   for(let x=-180;x<=180;x+=15){c.moveTo(...P(x,-85));for(let y=-83;y<=86;y+=3)c.lineTo(...P(x,y))}
+   c.lineWidth=.62;c.strokeStyle='#467d902a';c.stroke()
+  }
+  const streetOn=this.street.draw(c,box,P,s,this.moving)
+  $('#streetCredit').hidden=!streetOn
+  if(s<44&&A.settings.names){
+   for(const [name,x,y] of [['北 太 平 洋',-146,24],['南 太 平 洋',-130,-34],['大 西 洋',-31,20],['南 大 西 洋',-18,-36],['印 度 洋',73,-23],['太 平 洋',164,11]]){
+    const p=P(x,y)
+    if(this.valid(p,0)){c.fillStyle='#497f948a';c.textAlign='center';c.font=em(small()?10.5:12.5,510);c.fillText(name,...p)}
    }
   }
-  if(!detailed&&s<290){
-   const low=!!(S.keep.length||S.op||S.cross||tr()||S.versus)
-   for(const [j,show] of [A.settings.mesh,A.settings.ng,A.settings.du].entries()){
-    if(!show)continue
-    const k='overview'+j
-    if(DB[k]===undefined){
-     DB[k]=null
-     pull(k).then(chunks=>{
-      DB[k]=chunks.map(([b,v])=>{const path=new Path2D(),p=decode(v,100);for(let i=0;i+1<p.length;i+=2){path.moveTo(...p[i]);path.lineTo(...p[i+1])}return {b,path}})
-      this.mark()
-     }).catch(()=>DB[k]=false)
-    }
-    if(!DB[k])continue
-    c.save()
-    const [x,y]=this.project(0,0)
-    c.translate(x,y);c.scale(s,-s)
-    c.globalAlpha=j===0?(low?.21:.53):.93
-    c.strokeStyle=['#7297a7','#9938b3','#af6537'][j]
-    c.lineWidth=clamp((j===0?.74:1.26)+s*.011,.73,2.35)/s
-    if(j===2)c.setLineDash([3/s,3/s])
-    for(const o of DB[k])if(intersect(o.b,this.view))c.stroke(o.path)
-    c.restore()
-   }
-  }
+  this.infrastructure()
  }
  valid(p,pad=8){return !!p&&p[0]>-pad&&p[0]<this.width+pad&&p[1]>-pad&&p[1]<this.height+pad}
  drawPath(points,style,w,key,extra={},dash=[],base=null){
@@ -319,6 +347,56 @@ export class Atlas{
   c.lineWidth=w;c.strokeStyle=style;if(dash.length)c.setLineDash(dash);c.stroke(path);if(dash.length)c.setLineDash([])
   if(pix?.length>1&&minX<=this.width+16&&maxX>=-16&&minY<=this.height+16&&maxY>=-16)this.paths.push({key,...extra,style,w,path,pix,b:[minX,minY,maxX,maxY]})
   return path
+ }
+ infrastructure(){
+  const {s}=this.cam,c=this.ctx
+  if(S.year<2026||![A.settings.mesh,A.settings.ng,A.settings.du].some(Boolean))return
+  const mode=tr()||town()||S.hub||track()?0:1
+  let detailed=false
+  if(s>=45&&!this.moving){
+   for(const [k,b] of Object.entries(DB.rail)){
+    if(!intersect(this.view,b))continue
+    if(DB.maps[k]===undefined){
+     DB.maps[k]=null
+     Promise.all([pull('rails'+k),pull('waynames')]).then(([rows,n])=>{DB.waynames=n;DB.maps[k]=rows;this.mark()}).catch(()=>{DB.maps[k]=false})
+    }
+   }
+  }
+  if(s>=45){
+   detailed=true
+   for(const [k,b] of Object.entries(DB.rail)){
+    if(!intersect(this.view,b))continue
+    if(!DB.maps[k]){detailed=false;continue}
+    const pix=this.project,track=[A.settings.mesh,A.settings.ng,A.settings.du]
+    const bundle=[new Path2D(),new Path2D(),new Path2D()]
+    for(const row of DB.maps[k]){
+     if(!track[row[0]]||!intersect(row[2],this.view))continue
+     const [tag,n,bnd0]=row,path=bundle[tag]
+     if(!row.parts)row.parts=row[3].map(g=>{let p=decode(g);return {p,b:bnd(p)}})
+     for(const o of row.parts){
+      if(!intersect(o.b,this.view))continue
+      let ppoints=s>230&&!this.moving&&n&&!town()?[]:null
+      for(let i=0;i<o.p.length;i++){
+       let q=pix(o.p[i][0],o.p[i][1])
+       if(i===0)path.moveTo(...q);else path.lineTo(...q)
+       if(ppoints)ppoints.push(q)
+      }
+      if(ppoints)this.rails.push({key:'way',id:n,kind:tag,pix:ppoints,geo:o.b,loc:o.p[Math.floor(o.p.length/2)]})
+     }
+    }
+    const faded=S.year<2026||!mode||S.keep.length||S.op
+    const inks=[faded?'#49697d49':'#546d7f9e','#a150b9bb','#ab633dc9']
+    for(let j=0;j<3;j++){
+     c.strokeStyle=inks[j];c.lineWidth=(j?1.85:1)*clamp(.81+s/1100,.74,2.4)
+     if(j===2)c.setLineDash([3.5,3]);c.stroke(bundle[j]);c.setLineDash([])
+    }
+   }
+  }
+  if(!detailed&&s<160){
+   if(A.settings.mesh)this.tex('mesh0',S.year<2026?.12:S.keep.length||S.cross||S.op||town()||tr()?.32:s<8?.75:.72)
+   if(A.settings.ng)this.tex('mesh1',1)
+   if(A.settings.du)this.tex('mesh2',1)
+  }
  }
  label(text,p,opt={}){
   if(!this.valid(p,0)||!text)return false
@@ -390,10 +468,10 @@ export class Atlas{
   if(s>20&&!this.moving&&!DB.ready&&!DB.warming){
    DB.warming=true;pull('journeys').then(res=>{DB.ready=res;this.mark()}).catch(()=>DB.warming=false)
   }
-  let width=clamp((small()?1.4:1.87)+(s-2)*.025,1.42,4.2)
+  let width=S.globe?1.65:clamp(1.1+(s-2)*.023,1.15,3.65)
   if(S.keep.length||S.cross||S.op||S.versus)width+=.65
-  const low=(S.a>=0||S.c||S.op||S.keep.length||S.cross)
-  if(A.settings.mesh&&low&&s<100){
+  const low=(S.a>=0||S.c||S.op||S.keep.length||S.cross)&&!S.globe
+  if(low&&s<100){
    c.globalAlpha=.16
    for(const t of all)if(inBounds(t)&&!visible(t,yr)&&t.y<=yr)this.drawPath(t.points,'#6b8691',width*.54)
    c.globalAlpha=1
@@ -411,7 +489,7 @@ export class Atlas{
    this.drawPath(final[i],yr<2026?'#197391':color(t),w,'route',{id:t.id})
   }
   c.globalAlpha=1
-  if(s>12&&S.stop<0&&S.year===2026&&!S.op&&!S.versus){
+  if(!S.globe&&s>12&&S.stop<0&&S.year===2026&&!S.op&&!S.versus){
    for(const t of sorted){
     const xy=t.detail||t.points
     for(const p of [P(...xy[0]),P(...xy.at(-1))]){
@@ -451,7 +529,7 @@ export class Atlas{
   for(const o of things){
    const l=o.ls.find(t=>mActive(t,yr))
    if(l)active.push([o,d.keyLine[l[0]]])
-   else if(A.settings.mesh&&(local()||S.network)&&o.ls.some(L=>inEra(L,yr)))this.drawPath(o.p,'#74889460',1.75)
+   else if((local()||S.network)&&o.ls.some(L=>inEra(L,yr)))this.drawPath(o.p,'#74889460',1.75)
   }
   const w=local()?5.6:clamp(2.25+Math.log2(s/300)*.67,2.05,4.4)
   for(const [o,l] of active)this.drawPath(o.p,'#ffffffe9',w+2)
@@ -487,7 +565,7 @@ export class Atlas{
   if(S.hub||track()||town()||S.year===3000)return
   const isTr=!!tr()
   const allWorld=heart()&&this.onWorld
-  if(S.year>=2026&&A.settings.stations&&(s>=108||S.stop>=0)){
+  if(S.year>=2026&&A.settings.stations&&!S.globe&&(s>=108||S.stop>=0)){
    if(!DB.grid){if(!this.moving)loadStops().then(()=>this.mark()).catch(()=>{})}
    else{
     const ids=[]
@@ -526,7 +604,7 @@ export class Atlas{
    }
   }
   const urbanDots=[]
-  if(!allWorld&&!isTr&&!S.versus&&A.settings.cities&&!(S.year<2026||S.op)&&s>5&&s<580&&S.stop<0){
+  if(!allWorld&&!isTr&&!S.versus&&!S.globe&&A.settings.cities&&!(S.year<2026||S.op)&&s>5&&s<580&&S.stop<0){
    for(const v of DB.cities){
     if(S.c&&!belongs(v.c,S.c)||!S.c&&S.a>=0&&S.a!==continent(v.c)||!inBox(v.x,v.y,this.view))continue
     const p=P(v.x,v.y),item={key:'city',id:v.id}
@@ -536,26 +614,45 @@ export class Atlas{
     }
    }
   }
+  if(DB.locations&&!S.globe&&!S.versus&&s>6.5&&s<950&&!allWorld){
+   const threshold=clamp(18000000/(s**1.5),1000,900000)
+   let n=0
+   for(const [name,en,code,x,y,pop] of DB.locations){
+    if(pop<threshold||n>82)break
+    if(!inBox(x,y,this.view))continue
+    const p=P(x,y);if(!this.valid(p)||urbanDots.some(q=>distance(p,q)<18))continue
+    const item={key:'place',id:name,x,y,c:code}
+    if(this.label(name,p,{ink:'#46606b',size:pop>3000000?13.5:12.25,item})){
+     circle(this.ctx,p,2,'#566f7b',WHITE,1);n++
+    }
+   }
+  }
  }
  placards(){
   const holder=$('#placards'),key=heart()&&this.onWorld&&S.year===2026&&!S.cross&&!S.keep.length&&!S.compare?'all':'none'
   if(this.mode!==key){
    this.mode=key
-   holder.innerHTML=key==='all'?C.map(([name,en,b,a,p],i)=>`<button class="landmark" ${act('area',i)} aria-label="探索${name}"><i></i><span>${name}<small>${DB.routes.filter(t=>t.areas.includes(i)).length} 条旅程</small></span></button>`).join(''):''
+   holder.innerHTML=key==='all'?C.map(([name,en,b,a,p],i)=>`<button class="landmark" ${act('area',i)} aria-label="探索${name}"><i></i><span>${name}</span></button>`).join(''):''
   }
   if(key!=='all')return
   const c=this.ctx,mb=small()
+  const points=mb?[ [96,62],[-10,61],[-97,62],[-97,-26],[4,-22],[142,-47] ]:[ [100,64],[-12,62],[-106,63],[-98,-21],[1,-15],[148,-45] ]
   for(const [i,el] of [...holder.children].entries()){
-   const p=this.project(...C[i][3]),q=this.project(...C[i][4]),f=this.framebox
-   if(!this.valid(q,45)||!this.valid(p)||this.orbit){el.hidden=true;continue}
+   const p=this.project(...C[i][3]),q=this.project(...(S.globe?C[i][3]:points[i]))
+   if(!this.valid(q)||!this.valid(p)||this.orbit){el.hidden=true;continue}
    el.hidden=false
-   const x=clamp(q[0],f.l+el.offsetWidth/2-6,f.r-el.offsetWidth/2+7)
-   const y=clamp(q[1]+(mb?(i<3?-19:18):0),f.top+16,f.top+f.h-14)
+   let [x,y]=q
+   if(S.globe)y-=12
+   if(mb)x=clamp(x,33,this.width-32)
+   else x=clamp(x,this.framebox.l+26,this.width-57)
+   y=clamp(y,this.framebox.top-5,this.framebox.my+this.framebox.h*.5+9)
+   if(mb&&i===5&&x>this.width-69)x=this.width-69
    el.style.transform=`translate3d(${Math.round(x)}px,${Math.round(y)}px,0) translate(-50%,-50%)`
-   const line=()=>{c.beginPath();c.moveTo(x,y);c.lineTo(x,p[1]*.54+y*.46);c.lineTo(p[0],p[1]);c.stroke()}
-   c.lineWidth=3.8;c.strokeStyle='#ffffffdc';line()
-   c.strokeStyle='#28516f98';c.lineWidth=1.35;line()
-   circle(c,p,mb?3.8:4.8,'#df3736',WHITE,2)
+   if(S.globe)continue
+   const line=()=>{c.beginPath();c.moveTo(x,y);c.lineTo(p[0],p[1]);c.stroke()}
+   c.lineWidth=2.8;c.strokeStyle='#ffffffb0';line()
+   c.strokeStyle='#2e55688c';c.lineWidth=1;line()
+   circle(c,p,mb?3:4,'#dc4139',WHITE,1.65)
   }
  }
  paint(){
@@ -565,7 +662,8 @@ export class Atlas{
   c.setTransform(this.dpr,0,0,this.dpr,0,0)
   c.lineJoin='round';c.lineCap='round';c.globalAlpha=1
   this.boxes=[];this.paths=[];this.hits=[];this.rails=[]
-  this.backdrop();this.infrastructure()
+  if(S.globe){this.globe.draw(c,this,this.moving);$('#streetCredit').hidden=true;this.geos=DB.land.countries}
+  else this.geography()
   if(S.compare){
    for(let i=0;i<2;i++){
     this.boxes=[];c.save();c.beginPath()
@@ -576,10 +674,18 @@ export class Atlas{
    }
   }else this.stage(S.year)
   this.geoLabels();this.placards()
-  this.overlay()
+  this.scale();this.overlay()
   A.position?.()
  }
  divide(){return this.framebox.l+(this.framebox.r-this.framebox.l)*S.split}
+ scale(){
+  const el=$('#scale'),f=this.framebox
+  el.hidden=S.globe||small()||A.hideUI
+  if(el.hidden)return
+  let km=111.195*Math.cos(this.cam.y*D)/(this.cam.s*(1-this.cam.y*this.cam.y*this.k))
+  const v=km*102,p=10**Math.floor(Math.log10(v)),n=(v/p>=5?5:v/p>=2?2:1)*p
+  el.style.width=n/km+'px';el.textContent=n>=1?fmt(n)+' km':fmt(n*1000)+' m'
+ }
  pick(p,touch=false){
   let best,near=Infinity
   for(const h of this.hits){
@@ -602,7 +708,17 @@ export class Atlas{
    return sorted.filter(x=>x.d<=sorted[0].d+Math.min(tol*.6,3.6))
   }
   const lines=test(this.paths,touch?10:5.4)
-  return lines.length?lines:test(this.rails,touch?7:4).slice(0,1)
+  if(lines.length)return lines
+  const other=test(this.rails,touch?8:4)
+  if(other.length)return other.slice(0,1)
+  if(town()||tr()||S.stop>=0||S.plan>=0||S.year===3000)return []
+  const pt=this.reverse(...p)
+  if(!pt)return []
+  for(const g of this.geos||[]){
+   if(g.c===S.c||!DB.areas.includes(g.c))continue
+   for(const o of g.parts)if(inBox(...pt,o.b)&&inside(...pt,o.p))return [{key:'country',id:g.c}]
+  }
+  return []
  }
  pointAt(p){
   const items=this.pick(p),v=items[0],tip=$('#hint')
@@ -628,6 +744,13 @@ export class Atlas{
    if(v.path){
     c.strokeStyle='#ffffffdb';c.lineWidth=v.w+5;c.stroke(v.path);c.strokeStyle=v.style;c.lineWidth=v.w+2.4;c.stroke(v.path)
    }else if(v.p)circle(c,v.p,6,'#e53634',WHITE,2.5)
+   else if(v.key==='country'&&!S.globe){
+    const g=this.geos.find(g=>g.c===v.id)
+    if(g){c.beginPath();for(const o of g.parts){
+     if(!intersect(o.b,this.view))continue
+     o.p.forEach((p,i)=>i?c.lineTo(...this.project(...p)):c.moveTo(...this.project(...p)));c.closePath()
+    }c.fillStyle='#f5783223';c.strokeStyle='#ce653fee';c.lineWidth=1.5;c.fill('evenodd');c.stroke()}
+   }
   }
   if(A.trip&&A.trip.meas&&!(S.u>=0&&S.year<2026)){
    const p=this.project(...A.trip.meas.pt(A.progress))

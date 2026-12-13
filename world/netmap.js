@@ -1,6 +1,6 @@
 import {$,clamp,esc,icon,fmt,reduced} from './core.js'
 import {colors,tint,routeName,playColor,stationName,codeName} from './catalog.js'
-const geo=false
+const geo=true
 const pi=Math.PI
 const inside=(x,y,a)=>x>a[0]&&x<a[2]&&y>a[1]&&y<a[3]
 const cross=(a,b)=>a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3]

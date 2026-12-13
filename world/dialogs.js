@@ -221,7 +221,7 @@ export function saved(){
 export function routeMarks(){
  if(!A.trip)return
  const t=A.trip
- show('marks',town()?'巡游车站':'沿线地点','list',t.dots.map((d,i)=>`<button class="directory" ${act('mark',i)}>${icon('circle-dot',18)}<span><b>${esc(d.n)}</b></span><em>${fmt(d.f*100)}%</em>${arrow}</button>`).join(''))
+ show('marks',town()?'巡游车站':'沿线地点','list',t.dots.map((d,i)=>`<button class="directory" ${act('mark',i)}>${icon('circle-dot',18)}<span><b>${esc(d.n)}</b></span><em>${fmt(Math.round(t.km*d.f*10)/10)} km</em>${arrow}</button>`).join(''))
 }
 export function times(){
  const v=town(),low=Number($('#yearbar')?.min)||1825
@@ -293,7 +293,7 @@ function serviceBook(){
  <p>新干线和在来线区分铁路系统，JR 和私铁区分运营方。在日本篇试着给同一张铁路图换两次颜色，观察一家公司怎样同时经营高速和在来铁路。</p>
  ${introJapan()}${full('compareCo','比较各地的里程与运输量','chart-spline')+full('op','看看 JR 东海的列车','building-2','JR Central')}`
 }
-const datesBook=()=>art(6,'storypic')+`<h3>沿时间向前走</h3><p>选一件事，看看它发生在哪里。也可以播放线路图下方的时间轴，比较铁路如何在不同地区出现。</p>`+events.map(e=>`<button class="directory" ${act('event',e.year)}><b class="impact">${e.year}</b><span><b>${e.n}</b><small>${cn(e.c)}</small></span>${arrow}</button>`).join('')+full('future','未来的铁路会通向哪里？','route')
+const datesBook=()=>art(6,'storypic')+`<h3>沿时间向前走</h3><p>选一件事，看看它发生在哪里。也可以播放地图下方的时间轴，比较铁路如何在不同地区出现。</p>`+events.map(e=>`<button class="directory" ${act('event',e.year)}><b class="impact">${e.year}</b><span><b>${e.n}</b><small>${cn(e.c)}</small></span>${arrow}</button>`).join('')+full('future','未来的铁路会通向哪里？','route')
 export function book(k=0){
  const key=clamp(k,0,4)
  show('book','铁道百科','book-open',[serviceBook,urbanBook,gaugePage,across,datesBook][key](),'read','<div class="booktabs">'+tabs('book',['列车','城轨','轨距','跨境','年表'],key)+'</div>')
@@ -307,7 +307,7 @@ export function about(){
  const refs=(...a)=>`<div class="creditList">${a.map(([u,t])=>link(u,t)).join('')}</div>`
  show('about','使用方法与数据来源','circle-help',`<h3>世界铁道图鉴</h3>
  <p>从六大洲进入国家和地区，切换到城轨城市，再展开一条线路。点站名看换乘，播放列车沿线巡游。这里用铁路认识世界，实时班次和可乘区间请向运营方确认。</p>
- <dl class="keys"><dt>缩放</dt><dd>双指或滚轮，拖动平移，定位键回到所选范围。</dd><dt>键盘</dt><dd>按 / 搜索，Esc 返回。线路图获得焦点后，方向键平移，+ 和 − 缩放。</dd><dt>手机</dt><dd>轻点或上拉面板顶部的短横条。展开后向下滑动横条，可回到线路图。</dd><dt>分享</dt><dd>链接记录选中的线路、图层分类和年代。收藏仅在当前浏览器保存。</dd></dl>
+ <dl class="keys"><dt>缩放</dt><dd>双指或滚轮，拖动平移，定位键回到所选范围。</dd><dt>键盘</dt><dd>按 / 搜索，Esc 返回。地图获得焦点后，方向键平移，+ 和 − 缩放。</dd><dt>手机</dt><dd>轻点或上拉面板顶部的短横条。展开后向下滑动横条，可回到地图。</dd><dt>分享</dt><dd>链接记录选中的线路、图层分类和年代。收藏仅在当前浏览器保存。</dd></dl>
  ${full('places','选择探索地区','earth')}
  <h3>长途与地方列车</h3><p>收录 ${fmt(DB.routes.length)} 条代表性记录，涉及 ${DB.nr} 个国家和地区。其中 1,538 条线路来自 World Train Map 2026 年 11 月版。昌赣、赣深两段按公开车站资料与开放铁路区段另行绘制。名称和说明经翻译、归类与校订。运营方按资料署名分组，可能包括联合运营和历史服务。</p>
  ${refs(['https://worldtrainmap.com/dataset/','World Train Map'],['https://doi.org/10.5281/zenodo.21322030','Zenodo 数据快照'],['https://creativecommons.org/licenses/by/4.0/','CC BY 4.0'])}
@@ -318,10 +318,10 @@ export function about(){
  ${refs(['https://www.citylines.co/data','Citylines.co'],['https://zouzou.app/zh/data','Zouzou'],['https://opendatacommons.org/licenses/dbcl/1-0/','DbCL'])}
  <h3>年代、规划和统计</h3><p>代表线路的关联年代以资料记载为准，可能早于该列车今天的名称。年代筛选保留当代线形供定位。规划和在建项目选录 ${plans.length} 项，均附项目资料。各地数据对比采用世界银行 WDI 所录铁路里程及客货周转量，单位已换算，原始缺值留空。</p>
  ${refs(['https://data.worldbank.org/indicator/IS.RRS.TOTL.KM','世界银行 WDI'],['https://datacatalog.worldbank.org/public-licenses','世界银行许可'])}
- <h3>线路示意与隐私</h3><p>本版为不按比例绘制的公共交通线路示意图，集中展示线路与换乘关系。图中位置经过拉伸、简化和调整，不能据此判断方向、实际距离或行政区划。地表高程取自 Mapzen Terrain Tiles，包括 USGS 的 SRTM、GMTED2010 与 NOAA 的 ETOPO1。</p>
- <p>图鉴无需登录，不请求设备位置。搜索在本地完成，收藏仅保存在当前浏览器。线路数据、字体和插画随站点提供。只有主动打开外部资料时才会向对应网站发出请求。</p>
- ${refs(['https://github.com/tilezen/joerd/blob/master/docs/attribution.md','Mapzen 地形来源'])}
- <h3>再利用</h3><p>原创程序采用 MIT 许可。开放地图衍生数据库按 ODbL 1.0 提供。日本篇根据日本国土交通省 N02 资料重新绘制，遵循 CC BY 4.0。场景为 AI 生成的主题插画。</p>
+ <h3>底图与隐私</h3><p>地形与水系只作方位参考。国家和地区名称用于检索和统计。本图不绘制政治边界，不用于导航、测量或划界。地形基于 Mapzen Terrain Tiles，包括 USGS 的 SRTM、GMTED2010 和 NOAA 的 ETOPO1。</p>
+ <p>本站不要求注册，不请求设备定位。搜索、筛选在本机完成。在线版的可选街道细节会向 OpenFreeMap 请求所看区域的图块，默认关闭。访问外部资料或站点时，相关服务会接收常规网络请求信息。</p>
+ ${refs(['https://www.naturalearthdata.com/about/terms-of-use/','Natural Earth'],['https://github.com/tilezen/joerd/blob/master/docs/attribution.md','Mapzen 地形来源'],['https://openfreemap.org/','OpenFreeMap'],['https://openmaptiles.org/','OpenMapTiles'])}
+ <h3>再利用</h3><p>原创程序采用 MIT 许可。开放地图衍生数据库按 ODbL 1.0 提供。日本篇包含日本国土交通省的独立数据，其中部分历史分析图限非商业使用。场景为 AI 生成的主题插画。</p>
  ${refs(['./data-world.html','数据下载与加工说明'],['./assets/licenses.txt','开源组件许可'],['./world/trains-license.txt','列车数据许可'])}${introJapan()}`,'read')
 }
 export function candidates(items){
@@ -335,3 +335,4 @@ export function findSimilar(){
  const routes=others.filter(v=>score(v)>=5).sort((x,y)=>score(y)-score(x))
  search('routes',{keys:['routes'],title:'相关线路',label:'同地区、运营方或端点',routes:routes.length?routes:others.filter(o=>o.k===t.k),ordered:true})
 }
+

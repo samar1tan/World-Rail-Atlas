@@ -672,3 +672,4 @@ dialog::backdrop{background:#14263951;backdrop-filter:blur(3px)}
  .timeLine:has(.tick[data-id="2024"].selected) .tick[data-id="2026"] span{display:none}
 }
 @media(max-width:760px){.tick[data-id="2026"]:not(.selected) i{height:7px;width:7px;top:12px}}
+
