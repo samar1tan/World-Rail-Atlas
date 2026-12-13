@@ -20,8 +20,8 @@ export function requestBook(s){
 export function entryBanner(c='',label='',k='',v=''){
  const a=shelf[c]
  if(!a&&c)return ''
- const stat=a?fmt(a.l)+' 条记录 · '+(a.t?fmt(a.t)+' 车次':fmt(a.s)+' 个站点'):'分地区看站序、线路与运营方'
- return `<a class="ncard${c?' go-'+c:''}" href="${esc(fullURL(c,k,v))}"><i>${icon(a?.t?'clock-3':'library-big',21)}</i><span><b>${esc(label||(a?a.name+' · 逐站探索':'铁路分册'))}</b><small>${esc(stat)}</small></span>${icon('chevron-right',16,'tail')}</a>`
+ const stat=c==='CN'&&k==='q'&&v==='赣州'?'赣州站、赣州西站及相关线路':a?fmt(a.l)+' 条记录 · '+(a.t?fmt(a.t)+' 车次':fmt(a.s)+' 个站点'):'分地区看站序、线路与运营方'
+ return `<a class="ncard${c?' go-'+c:''}" href="${esc(fullURL(c,k,v))}"><i>${icon(a?.t?'clock-3':'library-big',21)}</i><span><b>${esc(label||(c==='CN'?'中国铁路 · 站序与车次':a?a.name+' · 逐站探索':'铁路分册'))}</b><small>${esc(stat)}</small></span>${icon('chevron-right',16,'tail')}</a>`
 }
 export function homeBooks(){
  return `<a class="bookLink" href="./network.html#books">${icon('library-big',16)}<b>铁路分册</b><small>${available.length} 册</small>${icon('chevron-right',14)}</a>`

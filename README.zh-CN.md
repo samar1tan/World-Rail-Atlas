@@ -12,7 +12,14 @@
 :--:|:--:
 ![从涩谷到浅草的东京地铁银座线](docs/ginza-zh.png) | ![赣州站、赣州西和六条对外通道](docs/ganzhou-zh.png)
 
+[中国铁路分册](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN) | [华东 · 江西](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&g=江西)
+:--:|:--:
+![中国铁路全国图，可以切换线路类型、铁路局或地区](docs/china-zh.png) | ![江西的车站速览和关联线路](docs/jiangxi-zh.png)
+
 ## 试试这几条路线
+
+- 在[国铁全国图](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN)选择华东、江西，再打开[赣州西](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&s=4224)。切换到[周边路网](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&s=4224&near=1)，对照附近各站分别接入哪些线路。位置相近不代表可以换乘。
+- 沿年表回看[1996 年京九铁路](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&era=1996)、[2019 年昌赣高铁](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&era=2019)和[2021 年赣深高铁](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&era=2021)。每个开通事件用现有线形示意。[长赣高铁](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&era=plan)另列为在建项目。
 
 - **日本**　从「日本篇」进入关东、东京都和银座线。切到 1927 年的四站区间，再回到全线看换乘。打开运营公司视图，可以比较 JR 和私铁的网络。
 - **中国铁路**　搜索「赣州」进入枢纽，查看京九铁路、昌赣高铁和赣深高铁。打开赣州西，输入深圳北查看资料收录的直达车次。线路表另含技术站和线路所。
@@ -43,6 +50,8 @@
 - 中国铁路分册有 769 条线路和列车停站记录、5,054 个站名和线路所记录（其中 6 个旧名或异写自动跳转）、11,569 条车次记录，时刻快照来自 2026 年 11 月 24 日。
 - 17 本分册提供时刻样本，涵盖中国、美国、加拿大、印度、德国、法国、西班牙、波兰、澳大利亚、马来西亚、芬兰、意大利、新西兰、捷克、奥地利、荷兰和挪威。覆盖范围各异，例如澳大利亚为维多利亚州，意大利为伦巴第大区的 Trenord，新西兰以奥克兰为主。各册标出日期、来源和采用的时区。
 - 线路记录包括实体线路、列车停站方案、城轨线和代表旅程。跨区服务可以出现多次。缺少可靠站序的城轨条目仅供检索。车站附近的轨道不能用来推断列车是否停靠。
+
+国铁地理图的 588 条记录中，5,217 个区段匹配到简化的参考轨道。8,844 趟车次至少有一段能对应时刻资料中的路径，7,527 趟能覆盖全部相邻停站。虚线代表资料不足的区段，虚圈为估算的中间站位置。其他分册大多以站序连线为主。详见[资料与下载](https://samar1tan.github.io/World-Rail-Atlas/data-world.html)。
 
 中国铁路的 11,569 条车次记录涉及 3,227 个站。每个站至少有一条线路或明确标注的停站选段。新增的 7 条线路和 3 条列车停站记录附有出处。两站直达查询按样本中的上下客限制筛选，按需停靠另作标记。
 

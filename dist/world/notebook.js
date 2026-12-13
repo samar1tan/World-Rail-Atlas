@@ -1,5 +1,6 @@
 import {milestones,presentPairs} from './milestones.js'
-import {railCar} from './art.js'
+import {cnOpenings,areas,areaForGroup,areaAnchors,offsets,countriesScene} from './changed.js'
+import {art,railCar} from './art.js'
 import {linkTabs,makeGuide,openLinks,closeLinks,sharePair,readPair} from './links.js'
 import {directSegments,segmentData,stopRule} from './connections.js'
 import {openShelf} from './books.js'
@@ -190,9 +191,408 @@ function favorites(){
  const list=local()?[['s',d.s.findIndex(t=>t[0]==='赣州西'),'赣州西'],['l',d.l.findIndex(l=>l[0]==='京沪高速线'),'京沪高铁'],['t',d.no.get('z21'),'Z21'],['g','江西','江西']]:d.picks||[]
  return list.length?`<div class="pills quick">${list.filter(([k,i])=>i!=null&&i!==-1).map(([k,i,n])=>tile(k,i,k==='s'?sname(i):n,k==='l'?'route':k==='s'?'map-pin':k==='g'?'layers':'clock-3')).join('')}</div>`:''
 }
+// A single station, train and route selection drives both map projections.
+let overviewKind='lines',hiddenTypes=new Set(),eraPlaying=0,eraTick=0
+const topLevel=()=>!P.g&&!P.b&&!P.x&&P.s==null&&P.t==null&&P.l==null&&P.u==null
+const opening=()=>topLevel()&&P.v==='l'&&!P.list&&!P.type&&!P.q&&!query&&!P.area
+const homeMap=()=>opening()&&P.era==null
+const nbKey='worldRailAtlas.railGuide.v1'
+let bookmarkSet=[]
+try{const a=JSON.parse(localStorage.getItem(nbKey));if(Array.isArray(a))bookmarkSet=a.filter(z=>typeof z==='string').slice(0,100)}catch{}
+const getBookmark=()=>{
+ let k=P.s!=null?'s':P.l!=null?'l':P.t!=null?'t':P.g?'g':P.b?'b':''
+ if(!k||P.x||P.q||query)return ''
+ return JSON.stringify([cc,k,P[k],k==='s'?sname(P.s):k==='l'?routeName(d.l[P.l]):k==='t'?d.t[P.t][0]:groupName(k,P[k])])
+}
+function myList(){
+ const items=bookmarkSet.map(str=>{
+  try{
+   const [book,k,id,title]=JSON.parse(str)
+   if(!Object.hasOwn(shelf,book)||!/^[sltgb]$/.test(k)||typeof title!=='string')return ''
+   return callout(packURL(book,k,id),title,shelf[book].name,{s:'map-pin',l:'route',t:'clock-3',g:'layers',b:'building-2'}[k])
+  }catch{return ''}
+ }).join('')
+ dialog('我的收藏',items||blank('打开一条线路、一座车站或一趟列车，点击书签即可收藏。'))
+}
+function toggleSave(){
+ const b=getBookmark()
+ if(!b)return myList()
+ const remove=bookmarkSet.includes(b)
+ bookmarkSet=remove?bookmarkSet.filter(s=>s!==b):[b,...bookmarkSet].slice(0,100)
+ try{localStorage.setItem(nbKey,JSON.stringify(bookmarkSet));notice(remove?'已取消收藏':'已保存到本机收藏')}catch{notice('浏览器不允许保存，本次有效')}
+ renderTrail()
+}
+const chips=()=>local()?[['lines','线路类型'],['op','铁路局'],['reg','地区']]:[['lines','线路类型'],['op','运营方'],['reg','地区']]
+const inArea=g=>areas[P.area]?.includes(g)
+const stationList=(groups)=>[...new Set(groups.flatMap(g=>d.reg.get(g)||[]))]
+const routesIn=(groups)=>[...new Set(groups.flatMap(g=>d.regions.get(g)||[]))]
+function coverPanel(){
+ const graphic=countriesScene[cc]??(meta.c===0?1:meta.c===1?0:meta.c===5?5:3)
+ const locals=local()
+ const title=locals?'中国铁路':meta.name
+ const unit=d.t.length?'车次记录':'运营方'
+ const count=d.t.length||d.bs.length
+ const cover=(locals?railScene():art(graphic,'railcover'))+ico('focus','panel-left-close','收起面板','','coverfold')
+ const tabs=chips().map(([k,n])=>`<button data-k="paint" data-id="${k}" aria-pressed="${overviewKind===k}">${esc(n)}</button>`).join('')
+ const content=`<div class="splash">${cover}</div>
+ <div class="hometitle"><h1>${esc(title)}</h1>${tile('directions','','切换地区','chevron-down','choosezone')}</div>
+ ${stats([['l','线路记录',d.l.length],['s',locals?'站点及线路所':'站点记录',d.priority.length],[d.t.length?'t':'b',unit,count]])}
+ <div class="legendTabs">${tabs}</div>
+ <div id="keytypes">${keyOptions()}</div>
+ <div class="introhelp">${key('readKey','',icon('info',15)+'分类说明') }${key('restore','',icon('rotate-ccw',14)+'重置')}</div>
+ <div class="coverActions">${key('tab','l',icon('route',18)+'浏览全部线路','full') }${key('pick','',icon('arrow-left-right',17)+(d.t.length?'两站直达':'两站之间'),'full pairOpen')}</div>`
+ const next=locals?`<div class="homequick">${key('g','江西',icon('map-pin',16)+'江西') }${key('s','4224',icon('train-front',16)+'赣州西') }${key('l','46',icon('zap',16)+'京沪高铁')}</div>`:favorites()
+ return `<div class="guideface">${content}${next}</div>`
+}
+function keyOptions(){
+ if(overviewKind==='lines')return d.ks.map(k=>{
+  const q=hiddenTypes.has(k),n=className(k),ink=colors(k)
+  const count=d.types.get(k)?.length||0
+  return `<div class="transport${q?' cold':''}" style="--ink:${ink}">
+   <button data-k="solo" data-id="${k}" aria-label="单独显示${esc(n)}">${railCar([0,1,2,5,3,4,2,5,6,1,6][k]||0,ink,52)}<span>${esc(n)}</span><i></i><em>${fmt(count)}</em></button>
+   <button role="checkbox" aria-checked="${!q}" aria-label="显示${esc(n)}" data-k="checkKind" data-id="${k}"><i>${q?'':icon('check',13)}</i></button></div>`
+ }).join('')
+ const k=overviewKind==='op'?'b':'g',groups=k==='b'?d.bs:d.gs
+ const mk=(g,j)=>key(k,g,`<i style="--ink:${tint[j%tint.length]}"></i><span>${esc(groupName(k,g))}</span><em>${fmt((k==='b'?d.ops:d.regions).get(g)?.length||0)}</em>`,'indexswatch')
+ return `<div class="hometaxonomy">${groups.map(mk).join('')}</div>
+ <div class="homequick">${key('tab',k,icon('list',16)+'查看全部') }${cohorts(k).length>1?key('startCompare',k,icon('columns-2',16)+'对比'+(k==='b'?verb():'地区')):''}</div>`
+}
+function chooseRegions(){
+ let groups=''
+ if(local()){
+  groups=Object.entries(areas).map(([keyname,names])=>`<div class="regionlist"><div>${key('area',keyname,esc(keyname)+icon('chevron-right',15))}</div><section>${names.filter(g=>d.reg.has(g)).map(g=>key('g',g,esc(g))).join('')}</section></div>`).join('')
+  const other=d.gs.filter(g=>!areaForGroup(g))
+  if(other.length)groups+=`<div class="regionlist"><div>跨境</div><section>${other.map(g=>key('g',g,esc(g))).join('')}</section></div>`
+  groups+=aside('区域按车站资料分组，可继续进入省区和线路。', 'map-pin')
+ }else groups=d.gs.map(n=>groupRow('g',n)).join('')
+ dialog('选择地区',groups)
+}
+function macroPanel(){
+ const unit=P.area,groups=areas[unit].filter(g=>d.reg.has(g)),ls=routesIn(groups),ss=stationList(groups)
+ const subgroup=P.v==='s'?d.priority.filter(n=>inArea(d.s[n][4])):ls
+ active={active:ls,stations:ss,regions:groups,preferred:d.priority.filter(j=>inArea(d.s[j][4]))}
+ net.coloring='reg'
+ const summary='<div class="guideface areaface">'+railCover(unit)+'</div>'+block(back(meta.name),title(unit,fmt(ss.length)+' 个站点 · '+fmt(ls.length)+' 条关联线路',badge('layers','#168a89',23)),`<div class="pills">${groups.map(g=>tile('g',g,g,'map-pin')).join('')}</div>`,local()&&groups.includes('江西')?callout('./#hub=ganzhou','赣州铁路枢纽','高铁、普速与在建线路','git-branch','#168675'):'')
+ const tab=P.v==='s'?'s':P.v==='g'?'g':'l'
+ return summary+tabs(tab,[['l','线路'],['s','车站'],['g','地区']])+block(tab==='g'?groups.map(g=>groupRow('g',g)).join(''):feed(subgroup.map(i=>({k:tab,i}))))
+}
+function setLegend(kind,retain=true){
+ if(kind==='lines'&&!d.ks.some(n=>!hiddenTypes.has(n)))hiddenTypes.clear()
+ overviewKind=kind
+ net.coloring=kind
+ if(!homeMap()){updateFig(true);return}
+ const ids=d.l.map((_,i)=>i).filter(i=>kind!=='lines'||!hiddenTypes.has(d.l[i][1]))
+ const mask=new Set(ids.flatMap(i=>d.l[i][2]))
+ active={active:ids,stations:kind==='lines'&&hiddenTypes.size?d.priority.filter(j=>mask.has(j)):d.priority,dock:local(),home:true}
+ const keys=$('#keytypes')
+ if(keys){
+  for(const b of $$('.legendTabs button'))b.setAttribute('aria-pressed',String(b.dataset.id===kind))
+  keys.innerHTML=keyOptions()
+ }
+ updateFig(retain)
+ setGuideURL()
+}
+function setGuideURL(){
+ if(!homeMap())return
+ const query=new URLSearchParams({c:cc})
+ if(overviewKind!=='lines')query.set('color',overviewKind)
+ else if(hiddenTypes.size)query.set('hide',[...hiddenTypes].sort((a,b)=>a-b).join('-'))
+ history.replaceState(history.state,'','#'+query)
+}
+function keyGuide(){
+ const body=d.ks.map(k=>`<div class="nbKeyGuide">${railCar([0,1,2,5,3,4,2,5,6,1,6][k]||0,colors(k),61)}<div><b>${esc(className(k))}</b><p>${esc(localsText(k))}</p></div></div>`).join('')
+ dialog('分类说明',body+aside(local()?'同一座车站可以接入多条线。铁路局颜色按线路表中的管辖站点分段显示。':'同一条线路可以有多种停站方案。运营方按原始资料署名分组。')+aside(net.canMap?'地理图以公开位置和简化轨道作参考。站序图突出相邻站，距离与转弯经过简化。':'站序图突出相邻站，距离与转弯经过简化。')+key('help','',icon('info',16)+'资料与范围','pill'))
+}
+function localsText(k){
+ return ['高速线与客运专线。不同车次在同一条线上也可能停不同的站。','普速干线、支线和其他铁路，含货运与技术作业站。','连接邻近城市的列车或线路。','让列车在不同铁路之间转线，或把交叉的车流分开。','连接城市中心与周边通勤地区。','沿线景观、特别车辆与观光服务。','跨夜的列车与卧铺服务。','穿过山谷与陡坡的旅程。','按公开轨道和附近车站匹配的区段。','地铁、城市铁路及相关系统。','使用街道或独立路权的电车。'][k]||className(k)
+}
+
+function mapHeader(){
+ const list=!opening()&&P.era==null
+ const navItems=[['home','map','探索地图'],['list','route','线路索引'],['date','book-open','铁道年表']]
+ $('#guideNav').innerHTML=navItems.map(([k,ico,title],i)=>{
+  const on=i===0?opening()&&P.era==null:i===2?P.v==='h'||P.era!=null:list&&P.v!=='h'
+  return `<button data-k="${k}" class="${on?'nbactive':''}" title="${esc(title)}" aria-label="${esc(title)}" aria-pressed="${!!on}">${icon(ico,18)}<span>${esc(title)}</span></button>`
+ }).join('')
+ const parent=small()?sheet:$('.bar')
+ const slot=$('#qslot')
+ if(slot.parentElement!==parent)parent.insertBefore(slot,small()?pages:$('#toplinks'))
+}
+function renderTrail(){
+ const here=opening()&&P.era==null&&!searching,links=[[local()?'全国':meta.n,'home','']]
+ const area=P.area||areaForGroup(P.g)
+ if(area&&local())links.push([area,'area',area])
+ if(P.g)links.push([P.g,'g',P.g])
+ if(P.b)links.push([groupName('b',P.b),'b',P.b])
+ if(P.u!=null)links.push([d.cities[P.u][0],'u',P.u])
+ if(P.s!=null){
+  const area=d.s[P.s][4]
+  if(area&&d.reg.has(area))links.push([area,'g',area])
+  links.push([sname(P.s),'s',P.s])
+ }else if(P.l!=null)links.push([routeName(d.l[P.l]),'l',P.l])
+ else if(P.t!=null)links.push([d.t[P.t][0],'t',P.t])
+ else if(P.x)links.push(['对比','tab',P.v])
+ else if(P.era!=null)links.push([P.era==='plan'?'规划':P.era,'era',P.era])
+ else if(!here&&links.length===1)links.push([searching?'搜索结果':scopes().find(r=>r[0]===P.v)?.[1]||'线路索引','tab',P.v])
+ const saved=getBookmark()
+ $('#nbtrail').innerHTML=here?'':links.map(([n,k,id],i)=>key(k,id,esc(n),i===links.length-1?'current':'')).join(icon('chevron-right',14))+(saved?ico('toggleSave',bookmarkSet.includes(saved)?'bookmark-check':'bookmark',bookmarkSet.includes(saved)?'取消收藏':'加入收藏','','saveclip'):'')
+}
+function provinceAnchors(v){
+ if(!local()||!v.home&&!v.regions&&!v.leaders)return []
+ const pins=[]
+ if(v.leaders){
+  for(const j of v.leaders)pins.push([sname(j),'s',j,j,0,-45])
+ }else if(v.regions){
+  for(const g of v.regions){
+   const j=d.priority.find(j=>d.s[j][4]===g&&d.s[j][5]!=null)
+   if(j!=null)pins.push([g,'g',g,j,0,-48])
+  }
+ }else if(net.coloring==='op'){
+  for(const b of d.bs){
+   const j=d.priority.find(j=>d.s[j][3]===b&&d.s[j][5]!=null)
+   if(j!=null)pins.push([codeName(b,cc),'b',b,j,0,-40])
+  }
+ }else if(net.coloring==='reg'){
+  for(const g of d.gs){
+   const j=d.priority.find(j=>d.s[j][4]===g&&d.s[j][5]!=null)
+   if(j!=null)pins.push([g,'g',g,j,0,-42])
+  }
+ }else if(!hiddenTypes.size){
+  Object.keys(areas).forEach((n,i)=>{
+   const j=d.s.findIndex(t=>t[0]===areaAnchors[i])
+   if(j>=0)pins.push([n,'area',n,j,...offsets[i]])
+  })
+ }
+ return pins
+}
+function placeMarkers(){
+ const holder=$('#callouts'),items=provinceAnchors(active)
+ holder.innerHTML=items.map(([label,k,id])=>key(k,id,'<span>'+esc(label)+'</span>'+icon('chevron-right',14))).join('')
+ const nodes=[...holder.children]
+ net.onpaint=()=>{
+  net.landmarks=new Set()
+  const narrow=net.phone,zone=net.box
+  const visible=net.layers.regions&&net.k<=net.base*(items.length>10?3:1.85)
+  const used=[]
+  for(const el of $$('#nbtrail,#viewmode,#legendbox,#zoomers,#projection,#player,#mapStyle')){
+   if(el&&el.offsetHeight)used.push([el.offsetLeft,el.offsetTop,el.offsetLeft+el.offsetWidth,el.offsetTop+el.offsetHeight])
+  }
+  const bounds=[Math.max(5,net.side+3),narrow?50:62,net.w-(narrow?7:12),net.h-(active.dock?(narrow?90:110):42)]
+  used.push([net.w-(narrow?57:81),0,net.w,narrow?209:262])
+  for(const [i,node]of nodes.entries()){
+   const target=net.q[items[i][3]]
+   if(net.moving||!visible||!target){node.hidden=true;continue}
+   const [u,v]=net.xy(target)
+   if(u<net.side||u>net.w||v<0||v>net.h){node.hidden=true;continue}
+   node.hidden=false
+   const w=node.offsetWidth,h=node.offsetHeight
+   const k=narrow?.56:1
+   let [dx,dy]=items[i].slice(-2).map(x=>x*k)
+   const options=[[dx,dy],[dx,dy-25],[-dx,dy+15],[42,3],[-46,9],[24,-25],[0,33],[0,-73],[66,-33],[-73,32]]
+   if(items.length<=10){
+    for(const r of [45,64,83,99,110])for(let i=0;i<16;i++){
+     const t=Math.atan2(dy,dx)+i*Math.PI/8
+     options.push([Math.cos(t)*r,Math.sin(t)*r])
+    }
+   }
+   let placed=false
+   for(const [a,b]of options){
+    const x=clamp(Math.round(u+a-w*.5),bounds[0],bounds[2]-w),y=clamp(Math.round(v+b-h*.5),bounds[1],bounds[3]-h)
+    if(used.some(r=>x<r[2]+5&&x+w>r[0]-5&&y<r[3]+6&&y+h>r[1]-6))continue
+    if(x+w>bounds[2]||y+h>bounds[3]||Math.hypot(x+w/2-u,y+h/2-v)>113)continue
+    const mx=x+w/2,my=y+h/2
+    node.style.left=x+'px';node.style.top=y+'px'
+    node.style.setProperty('--reach',Math.hypot(mx-u,my-v)+'px')
+    node.style.setProperty('--turn',Math.atan2(v-my,u-mx)+'rad')
+    used.push([x,y,x+w,y+h]);placed=true;if(items[i][1]==='s')net.landmarks.add(items[i][3]);break
+   }
+   if(!placed)node.hidden=true
+  }
+ }
+}
+function syncChrome(){
+ const el=$('#layout'),home=opening()&&!searching,front=home&&P.era==null
+ el.classList.toggle('nbfront',front)
+ el.classList.toggle('nbstory',home&&P.era!=null)
+ el.classList.toggle('hastrip',!!run)
+ el.classList.toggle('flatdiagram',!net.geographic||!!net.generic)
+ el.classList.toggle('mixing',!!active?.mix)
+ const maptype=$('#projection')
+ maptype.innerHTML=net.canMap?['地理图','站序图'].map((n,i)=>`<button data-k="projection" data-id="${i}" aria-pressed="${!!i!==net.geographicView}" ${i===0&&net.generic?'disabled':''}>${icon(i?'network':'map',15)}<span>${esc(n)}</span></button>`).join(''):''
+ const isFull=el.classList.contains('maximized')
+ $('#zoomers').innerHTML=ico('zoom','plus','放大',1)+ico('zoom','minus','缩小',-1)+ico('fit','locate-fixed','回到当前全图')+ico('style','layers','地图图层')+ico('focus',isFull?'minimize':'maximize',isFull?'退出专注模式':'专注地图')
+ if(front&&!net.layers.regions)$('#callouts').hidden=true
+ else $('#callouts').hidden=false
+ $('#mapStyle').hidden=true
+ renderTrail()
+ placeMarkers()
+ renderEra()
+}
+function mapStyle(){
+ const el=$('#mapStyle')
+ if(!el.hidden){el.hidden=true;net.request();return}
+ let rows=[['places','地名与站名']]
+ if(local()&&active.home||active.regions||active.leaders)rows.push(['regions',active.leaders?'车站速览':'地区入口'])
+ if(net.geographicView||!active.home)rows.push(['track','铁路底网'])
+ if(net.geographicView)rows.push(['relief','地形晕渲'],['rivers','河流水系'])
+ el.innerHTML=`<div><b>地图图层</b>${ico('style','x','关闭')}</div>`+rows.map(([k,n])=>`<button data-k="layerChange" data-id="${k}" role="checkbox" aria-checked="${!!net.layers[k]}">${esc(n)}<i></i></button>`).join('')
+ el.hidden=false;net.request()
+}
+
+
+const eras=[...cnOpenings.map(r=>String(r[0])),'now','plan']
+const epochLabel=k=>k==='now'?'现状':k==='plan'?'规划':k
+function eraPanel(){
+ const site=plans.find(p=>p.key==='changsha-ganzhou')
+ const planned=P.era==='plan'
+ const record=cnOpenings.find(x=>String(x[0])===P.era)
+ if(!record&&!planned)return coverPanel()
+ const [year,id,name,brief,url]=planned?['规划',null,site.n,site.desc,site.url]:record
+ const group=planned?['长沙西','萍乡北','赣州西'].map(n=>d.s.findIndex(s=>s[0]===n)).filter(i=>i>=0):d.l[id][2]
+ const preferred=planned?group:[group[0],group.at(-1),...d.priority.filter(i=>group.includes(i))]
+ active={dock:true,active:planned?[]:[id],stations:group,hero:id,preferred,project:planned?site.pts:null}
+ const ink=planned?'#d46a2d':colors(d.l[id][1])
+ const lead=`<div class="epochCard" style="--ink:${ink}">
+ <div class="epHeading"><b>${esc(year)}</b><span>${esc(planned?site.status:'开通年选线')}</span>${railCar(planned?0:d.l[id][1],ink,85)}</div>
+ <h1>${esc(name)}</h1><p>${esc(brief)}</p>${planned?'<p>长沙西 · 浏阳 · 萍乡北 · 井冈山地区 · 遂川 · 赣州西</p>'+link('https://www.hunan.gov.cn/hnyw/zwdt/202506/t20250619_33714099.html','沿途地区资料'):''}
+ <div class="pills">${planned?`<a class="pill primary" href="./#era=plan&work=${site.key}">${icon('map',16)}在世界图查看</a>`:tile('l',id,'查看现有站序','route','primary')}${link(url,planned?'项目资料':'查阅史料')}</div></div>`
+ const track=`<div class="eraIndex">${cnOpenings.map(([yr,j,n])=>key('era',yr,`<i style="--ink:${colors(d.l[j][1])}"></i><span>${yr}</span><b>${esc(n)}</b>`,year===yr?'selected':'')).join('')}${key('era','plan',`<i style="--ink:#d46a2d"></i><span>规划</span><b>${esc(site.n)}</b>`,planned?'selected':'')}</div>`
+ return block(back('中国铁路'),lead,aside(planned?'橙色虚线仅连接沿线主要地点，工程走向和站位以正式发布为准。':'按开通年份选取代表线路，用现有线形回看。灰色线为今天的铁路。'),head('铁道年表','',tile('tab','h','历史与统计','chart-no-axes-combined')),track)
+}
+function renderEra(){
+ const el=$('#eraBar')
+ if(!local()||!opening()||searching){el.hidden=true;stopEra();return}
+ const id=P.era||'now',step=eras.indexOf(id)
+ const n=eras.length-1
+ const dots=eras.map((k,i)=>{
+  const label=epochLabel(k),name=cnOpenings[i]?.[2]||''
+  const priority=i===0||i===n||i===n-1||i===step||i===4||i===8
+  const close=Math.abs(step-i)===1&&i!==step&&i!==n&&i!==n-1&&i!==0
+  return `<button data-k="era" data-id="${k}" style="--t:${100*i/n}%" class="${i<=step?'past':''}${priority&&!close||i===step?' show':''}" title="${esc(label+' '+name)}" aria-label="${esc(label+' '+name)}" aria-current="${i===step?'step':'false'}"><i></i><span>${esc(label)}</span></button>`
+ }).join('')
+ el.hidden=false
+ el.innerHTML=`<div class="epActions">${ico('eraPlay',eraPlaying?'pause':'play',eraPlaying?'暂停年表':'播放年表','','playEp')}${key('date','',`<b>${id==='now'?d.date.slice(0,4):epochLabel(id)}</b><small>${esc(id==='now'?'现状':id==='plan'?'在建':'开通')}</small>`,'epCurrent')}</div>
+ <div class="timeMeter" style="--finished:${step/n*100}%"><div class="meterBase"></div>${dots}</div>`
+}
+function stopEra(){
+ clearTimeout(eraTick);eraPlaying=0
+}
+function chooseYear(id,replace=false){
+ if(!eras.includes(id))return
+ go(id==='now'?{}:{era:id},replace)
+}
+function playEpoch(){
+ if(eraPlaying){stopEra();renderEra();return}
+ eraPlaying=1
+ let i=P.era&&P.era!=='plan'?eras.indexOf(P.era)+1:0
+ const tick=()=>{
+  if(!eraPlaying||!local()||!opening()||searching)return stopEra()
+  if(i>=eras.length){stopEra();renderEra();return}
+  chooseYear(eras[i++],true)
+  eraTick=setTimeout(tick,3500)
+ }
+ tick()
+}
+function explorerAction(k,id,z){
+ if(k==='eraPlay'){playEpoch();return true}
+ if(eraPlaying&&!['zoom','fit','focus','style','projection','layerChange'].includes(k)){stopEra();renderEra()}
+ switch(k){
+ case 'near':go({...P,near:id==='1'?1:''},true);break
+ case 'along':showRibbon(id);break
+ case 'prefixStation':serviceFilter(id);break
+ case 'list':go({list:1});break
+ case 'date':go(local()?{era:P.era&&P.era!=='plan'?P.era:1996}:{v:'h'});break
+ case 'era':chooseYear(id);break
+ case 'area':go({area:id});break
+ case 'directions':chooseRegions();break
+ case 'readKey':keyGuide();break
+ case 'checkKind':
+  if(hiddenTypes.has(+id))hiddenTypes.delete(+id)
+  else if(hiddenTypes.size+1<d.ks.length)hiddenTypes.add(+id)
+  else {notice('至少保留一个分类');break}
+  setLegend('lines');break
+ case 'solo':
+  hiddenTypes=hiddenTypes.size===d.ks.length-1&&!hiddenTypes.has(+id)?new Set():new Set(d.ks.filter(t=>t!==+id))
+  setLegend('lines');break
+ case 'restore':
+  hiddenTypes.clear();net.layers.regions=true;net.layers.places=true;setLegend('lines',false);break
+ case 'paint':setLegend(id);break
+ case 'projection':
+  if(!net.canMap||net.generic||net.geographic===(id==='0'))break
+  net.geographic=id==='0'
+  net.set(d,active,true)
+  if(run)net.setProgress(pos)
+  syncChrome();break
+ case 'style':mapStyle();break
+ case 'layerChange':
+  if(!Object.hasOwn(net.layers,id))break
+  net.layers[id]=!net.layers[id]
+  if(id==='regions')$('#callouts').hidden=!net.layers.regions
+  $('#mapStyle').hidden=true;mapStyle();break
+ case 'focus':
+  $('#layout').classList.toggle('maximized')
+  syncChrome()
+  net.resize(true)
+  break
+ case 'toggleSave':toggleSave();break
+ case 'myList':myList();break
+ case 'startCompare':pairGroups(id);break
+ default:return false
+ }
+ return true
+}
+const grip=$('#grip')
+let dragStart,dragTime=0
+grip.addEventListener('pointerdown',e=>{
+ if(e.button!==0)return
+ dragStart=e.clientY;grip.setPointerCapture(e.pointerId)
+})
+grip.addEventListener('pointerup',e=>{
+ if(dragStart==null)return
+ const offset=e.clientY-dragStart;dragStart=null
+ if(Math.abs(offset)<13)return
+ sheet.classList.toggle('enlarged',offset<0)
+ dragTime=performance.now()
+})
+grip.addEventListener('pointercancel',()=>dragStart=null)
+grip.addEventListener('click',e=>{
+ if(dragTime&&performance.now()-dragTime<300)e.stopPropagation()
+})
+let lastSmall=small()
+addEventListener('resize',()=>{
+ if(lastSmall===small()||!d)return
+ lastSmall=small()
+ sheet.classList.remove('enlarged')
+ mapHeader()
+ net.resize(true)
+})
+document.addEventListener('pointerdown',e=>{
+ if(!e.target.closest('#mapStyle,[data-k="style"]')&&!$('#mapStyle').hidden){$('#mapStyle').hidden=true;net.request()}
+})
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&eraPlaying){stopEra();renderEra()}
+})
+
+
+pop.addEventListener('click',e=>{
+ const link=e.target.closest('a.pass[href^="#"]')
+ if(link)pop.close()
+})
+
+
 function homeView(){
+ if(P.area)return macroPanel()
+ if(opening()&&P.era!=null)return eraPanel()
+ if(homeMap()){
+  const ids=d.l.map((_,i)=>i).filter(i=>overviewKind!=='lines'||!hiddenTypes.has(d.l[i][1]))
+  const mask=hiddenTypes.size&&overviewKind==='lines'?new Set(ids.flatMap(i=>d.l[i][2])):null
+  active={home:true,dock:local(),active:ids,stations:mask?d.priority.filter(j=>mask.has(j)):d.priority}
+  net.coloring=overviewKind
+  return coverPanel()+tabs('l')
+ }
+
  const v=P.v,all=ofKind(d.l.map((_,i)=>i)),indices=P.type==null?d.priority:[...new Set(all.flatMap(i=>d.l[i][2]))]
- const intro=block(viewIcon(),title(meta.name,meta.meta),stats([['l','线路记录',d.l.length],['s',stopsLabel(),d.priority.length],d.t.length?['t','车次记录',d.t.length]:['b','运营方',d.bs.length]]),favorites())
+ const intro=block(back(meta.name),title(v==='h'?'铁路记忆':meta.name,meta.meta),v==='h'&&local()?tile('date','','开通时间轴','history','primary'):favorites())
  let body=''
  active={active:all,stations:indices}
  if(v==='h')body=historyView()
@@ -309,7 +709,162 @@ function paintCompare(){
  net.set(d,active)
 }
 
+// These pictures identify a reading area. They are not photographs of particular routes.
+function railScene(area=''){
+ const i=Object.keys(areas).indexOf(area)
+ const index=i<0?7:i
+ const labels=['雪林中的电力机车','秋日山岭间的列车','田野与村落间的动车组','跨江铁路桥上的列车','滨水城市的城际列车','峡谷中的客运列车','荒漠和雪山前的列车','跨越青山的高速列车']
+ return `<div class="scene railcover posterArt" role="img" aria-label="${labels[index]} · 插画" style="--col:${index%2};--row:${Math.floor(index/2)}"><img src="./world/cr-scenes.webp" width="1536" height="1024" decoding="async" alt=""></div>`
+}
+function railCover(area,button=true){
+ return `<div class="splash">${railScene(area)}${button?ico('focus','panel-left-close','收起面板','','coverfold'):''}</div>`
+}
+function pillar(seq,kind='g'){
+ const isBureau=kind==='b',data=[]
+ for(const id of seq){
+  const n=d.s[id][isBureau?3:4]
+  if(!n)continue
+  const last=data.at(-1)
+  if(last?.n===n)last.ids.push(id)
+  else data.push({n,ids:[id]})
+ }
+ if(!data.length)return ''
+ const label=isBureau?'铁路局':'地区'
+ return `<div class="corridor"><div class="stopBar" aria-label="${label}">${data.map(({n,ids})=>{
+  const colour=tint[groupIdx(kind,n)%tint.length]||'#8198a8',name=groupName(kind,n)
+  const text=name+' · '+sname(ids[0])+(ids.length>1?' – '+sname(ids.at(-1)):'')
+  return `<button data-k="jump" data-id="${seq.indexOf(ids[0])}" title="${esc(text)}" aria-label="${esc(text)}" style="--tone:${colour};flex-grow:${ids.length}"><i></i><span>${esc(name)}</span></button>`
+ }).join('')}</div></div>`
+}
+function corridor(seq){
+ if(!local()||seq.length<3)return ''
+ const states=new Set(seq.map(j=>d.s[j][4]).filter(Boolean)),groups=new Set(seq.map(j=>d.s[j][3]).filter(Boolean))
+ if(states.size<2&&groups.size<2)return ''
+ return `<section class="lineRibbon"><div class="ribbonHead"><span>沿途分段</span><div>${['g','b'].map((k,i)=>`<button data-k="along" data-id="${k}" aria-pressed="${i===0}">${i?'铁路局':'地区'}</button>`).join('')}</div></div><div id="ribbon">${pillar(seq)}</div></section>`
+}
+function showRibbon(k){
+ if(!run||!$('#ribbon'))return
+ for(const b of $$('.ribbonHead button'))b.setAttribute('aria-pressed',String(b.dataset.id===k))
+ $('#ribbon').innerHTML=pillar(run.seq,k)
+}
+function localSection(k,g){
+ const op=k==='b',groupSet=new Set((op?d.comp:d.reg).get(g)||[]),ls=(op?d.ops:d.regions).get(g)||[]
+ const all=[...ofKind(ls)]
+ const services=Array.from(new Set([...groupSet].flatMap(j=>d.byTrain[j].map(x=>x[0]))))
+ const stops=d.priority.filter(j=>groupSet.has(j))
+ const passenger=stops.filter(j=>d.byTrain[j].length)
+ const area=areaForGroup(op?d.s[stops[0]]?.[4]:g)||''
+ const name=groupName(k,g),label=op?'管辖站点':'站点'
+ const scores=new Map(all.map(i=>[i,d.l[i][2].filter(x=>groupSet.has(x)).length]))
+ const examples=(k==='g'&&g==='江西'||k==='b'&&g==='南昌')?['昌赣高铁','赣深高铁','京九铁路','京九线','赣龙铁路','赣龙线']:[]
+ const sortPoints=i=>{const r=d.l[i],n=examples.indexOf(routeName(r));return n>=0?900-n:Math.min(60,scores.get(i))+(r[1]===3?-100:r[1]===0?7:0)}
+ all.sort((a,b)=>sortPoints(b)-sortPoints(a))
+ const leaders=[]
+ const names=new Set(),prefs=(g==='江西'||g==='南昌')?['南昌西','赣州西','九江','上饶','鹰潭北','吉安西','萍乡北','福州','厦门北']:[]
+ const suggested=[...prefs.map(n=>passenger.find(j=>sname(j)===n)).filter(j=>j!=null),...passenger]
+ for(const j of suggested){
+  const n=sname(j).replace(/^(.{2,})[东西南北]$/,'$1')
+  if(names.has(n)||d.s[j][5]==null)continue
+  names.add(n);leaders.push(j)
+  if(leaders.length>=8)break
+ }
+ const quick=leaders.slice(0,6).map(i=>key('s',i,icon('map-pin',13)+esc(sname(i)),'stationPill')).join('')
+ const best=leaders.length?head('车站速览', '',tile('tab','s','全部站点','list'))+`<div class="stQuick">${quick}</div>`:''
+ const n=[['l','关联线路',ls.length],['s',label,stops.length],['t','关联车次',services.length]]
+ const tag=op?'铁路局':'地区'
+ const header=`<div class="guideface groupface">${railCover(area)}
+  <div class="hometitle"><h1>${esc(name)}</h1>${cohorts(k).includes(g)?tile('groupPair',g,'对比'+tag,'columns-2') :tile('directions','','切换地区','chevron-down')}</div>
+  ${stats(n)}
+  ${best}
+  ${g==='江西'||g==='南昌'?callout('./#hub=ganzhou','赣州铁路枢纽','高铁、普速与在建线路','git-branch','#168578'):''}
+ </div>`
+ const v=!ls.length||P.v==='s'?'s':P.v==='t'?'t':'l'
+ const choices=[['l','线路'],['s','车站'],['t','车次'],['b',op?'沿线地区':'铁路局']]
+ const related=[...new Set(stops.map(j=>d.s[j][op?4:3]).filter(Boolean))]
+ const scope=P.v==='b'?'b':v
+ const support=scope==='l'?kindchips(ls):scope==='t'?aside('列出在本区站点停靠的车次，可能跨区运行。')+aside(today(),'clock-3'):scope==='b'?aside(op?'按站点资料列出相关地区。':'按站点资料列出相关铁路局或区段。'):''
+ const noun=scope==='b'?(op?'g':'b'):scope
+ const list=scope==='b'?related:scope==='s'?stops:scope==='t'?services:all
+ const cards=scope==='s'?groupTowns(stops):''
+ const title=scope==='l'?'关联线路':scope==='s'?'站点记录':scope==='t'?'关联车次':op?'沿线地区':'铁路局'
+ const activeStations=P.type==null?stops:stops.filter(j=>d.byLine[j].some(i=>d.l[i][1]===+P.type))
+ const set=new Set(activeStations)
+ const pins=leaders.filter(j=>set.has(j))
+ active={active:all,stations:activeStations,preferred:activeStations,leaders:pins,within:groupSet}
+ net.coloring='lines'
+ return header+tabs(scope,choices)+block(cards+support+head(title,list.length,tile('directions','','切换地区','map-pin'))+feed(list.map(i=>({k:noun,i}))))
+}
+function stationNeighbors(j){
+ const ls=d.byLine[j].slice(0,5)
+ if(!ls.length||!local())return ''
+ const one=(seq,i,step)=>{
+  let k=i+step
+  while(k>=0&&k<seq.length&&!d.byTrain[seq[k]].length&&k+step>=0&&k+step<seq.length)k+=step
+  return seq[k]!=null?key('s',seq[k],esc(sname(seq[k])),'adjStop'):'<i class="railEnd"></i>'
+ }
+ return `<div class="junction">${ls.map(i=>{
+  const r=d.l[i],seq=r[2],at=seq.indexOf(j)
+  return `<section style="--ink:${colors(r[1])}">${key('l',i,railCar([0,1,2,5][r[1]]||0,colors(r[1]),40)+esc(routeName(r))+icon('chevron-right',14),'adjTitle')}
+  <div>${one(seq,at,-1)}<span><i></i></span>${one(seq,at,1)}</div></section>`
+ }).join('')}<small>沿站序向两侧查找有时刻的车站或线路端点</small></div>`
+}
+function trainMix(j){
+ const tally=new Map()
+ for(const [id]of d.byTrain[j]){
+  const key=/^[A-Za-z]+/.exec(d.t[id][0])?.[0]
+  if(key)tally.set(key,(tally.get(key)||0)+1)
+ }
+ if(!local()||tally.size<2)return ''
+ const sorted=[...tally].sort((a,b)=>b[1]-a[1])
+ return `<div id="trainMix">${sorted.map(([n,m])=>`<button style="--tone:${playColor(n)}" aria-pressed="false" data-k="prefixStation" data-id="${esc(n)}"><b>${esc(n)}</b><span>${fmt(m)}</span></button>`).join('')}</div>`
+}
+function serviceFilter(id){
+ const q=$('#dest')
+ if(!q)return
+ q.value=boardQ===id?'':id
+ q.dispatchEvent(new Event('input'))
+}
+function matchPrefix(){
+ for(const b of $$('#trainMix button'))b.setAttribute('aria-pressed',String(b.dataset.id===boardQ.toUpperCase()))
+}
+
+
+function localNeighbors(j){
+ const a=d.s[j]
+ if(!a||!local())return []
+ if(!net.canMap){
+  const city=d.cities?.find(c=>c[4].includes(j))
+  return (city?.[4]||d.s.map((b,i)=>a[0].startsWith('赣州')&&b[0].startsWith('赣州')?i:-1)).filter(i=>i>=0&&i!==j).slice(0,14).map(i=>[i,null])
+ }
+ if(a[5]==null||a[6]==null)return []
+ const dx=111.195*Math.cos(a[6]*Math.PI/180)
+ const items=[]
+ for(const i of d.priority){
+  const s=d.s[i]
+  if(i===j||s[5]==null||Math.abs(a[6]-s[6])>.411||!d.byLine[i].length)continue
+  const km=Math.hypot((s[5]-a[5])*dx,(s[6]-a[6])*111.195)
+  if(km<=45)items.push([i,km])
+ }
+ items.sort((a,b)=>a[1]-b[1])
+ return items.slice(0,35)
+}
+function vicinity(j,links){
+ const neighbors=localNeighbors(j)
+ if(!neighbors.length)return ''
+ const ids=[j,...neighbors.map(t=>t[0])]
+ const all=[...new Set(ids.flatMap(k=>d.byLine[k]))]
+ const nearby=!!P.near
+ const info=net.canMap?'45 公里内按参考位置选取。直线距离仅供识图，不能据此判断是否可以换乘。':'按同一城市轨道资料或相近站名分组。站点之间不一定可换乘。'
+ const actions=`<div class="placeModes">${[['本站线路',links.length],['周边路网',all.length]].map(([n,c],k)=>`<button data-k="near" data-id="${k}" aria-pressed="${nearby===!!k}">${esc(n)}<small>${c}</small></button>`).join('')}</div>`
+ if(!nearby)return actions
+ active={pin:j,stations:ids,active:all,preferred:ids,neighbors:true}
+ const list=neighbors.slice(0,16).map(([k,km])=>row('s',k,badge('circle-dot','#19746e'),sname(k),d.byLine[k].map(i=>routeName(d.l[i])).join(' · '),km!=null?`<em>≈ ${fmt(km)} km</em>`:'')).join('')
+ return actions+head('周边车站',neighbors.length)+aside(info)+list+(neighbors.length>16?aside('先列出最近的 16 个站点。'):'')+head('周边关联线路',all.length)+all.slice(0,9).map(lineRow).join('')+(all.length>9?`<details><summary>展开其余 ${all.length-9} 条</summary>${all.slice(9).map(lineRow).join('')}</details>`:'')
+}
+
+
 function groupView(k,g){
+ if(local())return localSection(k,g)
  const ls=(k==='b'?d.ops:d.regions).get(g)||[],all=ofKind(ls),ss=(k==='b'?d.comp:d.reg).get(g)||[]
  const stationSet=new Set(ss)
  const group=d.priority.filter(j=>stationSet.has(j))
@@ -357,7 +912,7 @@ function chain(seq,clock,km,ink,tag,record){
 function journey(kind,i){
  const train=kind==='t',r=train?d.t[i]:d.l[i],cls=train?0:r[1],seq=train?r[1]:r[2],clock=train?r[2]:[],km=!train&&Array.isArray(r[3])?r[3]:null
  const n=train?r[0]:routeName(r),ink=train?playColor(n):colors(cls),reasons=[]
- run={seq,clock,i,train,ink};active={active:[],stations:seq,seq,ink}
+ run={seq,clock,i,train,ink};active={active:[],stations:seq,seq,ink,...(train?{train:i}:{line:i})}
  if(train)reasons.push([d.date,r[3]||meta.code,r[4]&&!r[0].includes(r[4])?r[4]:''].filter(Boolean).join(' · '))
  else{reasons.push(className(cls));if(n!==r[0])reasons.push(r[0]);if(r[7])reasons.push(opn(r[7]))}
  const stamp=badge(train?'train-front':kinds[cls][2],ink,21)
@@ -375,7 +930,7 @@ function journey(kind,i){
  }
  const extras=`<div class="pills">${tile('play','','逐站巡游','circle-play','primary') }${!train&&d.t.length?tile('pairline',i,'查沿线两站','arrow-left-right'):''}${!train?tile('connectLine',i,'看线路关系','route'):''}${!train&&r[6]>=0?`<a href="${esc(worldHash('track',r[6]))}" class="pill">${icon('map',15)}看轨道</a>`:''}</div>`
  const caption=train?today()+'。时刻旁的 +1 指列车出发的次日。':notes(r)
- return start+block(intro,extras,aside(caption,train?'clock-3':'info'),head(train?'列车停站':'沿线站点',seq.length,train?'<small class="rrtimes">到达　　开车</small>':km?'<small>线路里程标</small>':''),chain(seq,clock,km,ink,r[8],train?r:null),linked)
+ return start+block(intro,corridor(seq),extras,aside(caption,train?'clock-3':'info'),head(train?'列车停站':'沿线站点',seq.length,train?'<small class="rrtimes">到达　　开车</small>':km?'<small>线路里程标</small>':''),chain(seq,clock,km,ink,r[8],train?r:null),linked)
 }
 function matchingFrom(j,raw){
  const term=simple(raw)
@@ -400,22 +955,24 @@ function stationView(j){
  const a=d.s[j],ls=d.byLine[j],ts=d.byTrain[j],list=[...new Set(ls.flatMap(i=>d.l[i][2]).concat([j]))]
  const info=[a[4],codeName(a[3],cc),a[1],a[2]&&a[2]!==a[0]?a[2].slice(0,58):''].filter(Boolean).join(' · ')
  const same=d.priority.filter(i=>i!==j&&simple(d.s[i][0]).startsWith(simple(a[0]).replace(/[西东南北]$/,''))).slice(0,5)
- const keys=`<div class="pills">${ts.length?tile('timetable','',ts.length+' 车次','clock-3','primary'):''}${tile('connect',j,'从本站查两站','route')}${a[4]?tile('g',a[4],a[4],'map-pin'):''}${a[3]&&d.ops.has(a[3])?tile('b',a[3],codeName(a[3],cc),'building-2'):''}${a[7]>=0?`<a href="${esc(worldHash('stop',a[7]))}" class="pill">${icon('map',15)}世界图</a>`:''}</div>`
+ const keys=`<div class="pills stationActions">${ts.length?tile('timetable','',ts.length+' 车次','clock-3','primary'):''}${tile('connect',j,'从本站查两站','route')}${a[4]?tile('g',a[4],a[4],'map-pin'):''}${a[3]&&d.ops.has(a[3])?tile('b',a[3],codeName(a[3],cc),'building-2'):''}${a[7]>=0?`<a href="${esc(worldHash('stop',a[7]))}" class="pill">${icon('map',15)}世界图</a>`:''}</div>`
  active={active:ls,stations:list,pin:j}
  if(!ls.length&&ts.length){
   const next=[...new Set(ts.slice(0,20).flatMap(([id,i])=>d.t[id][1].slice(Math.max(i-1,0),i+2)))]
   active.stations=next;active.active=[...new Set(next.flatMap(id=>d.byLine[id]))]
  }
  const right=block(back('回到目录'),title(a[0],info,badge('train-front','#117c81',22)),keys)
- let connections=''
- if(ls.length)connections+=head(local()?'关联线路':'线路与旅程',ls.length)+ls.slice(0,4).map(lineRow).join('')+(ls.length>4?`<details><summary>展开其余 ${ls.length-4} 条</summary>${ls.slice(4).map(lineRow).join('')}</details>`:'')
+ const subregion=vicinity(j,ls)
+ if(P.near&&subregion)return right+block(subregion)
+ let connections=subregion
+ if(ls.length)connections+=head(local()?'关联线路':'线路与旅程',ls.length)+(local()?stationNeighbors(j):ls.slice(0,4).map(lineRow).join(''))+(ls.length>(local()?5:4)?`<details><summary>展开其余 ${ls.length-(local()?5:4)} 条</summary>${ls.slice(local()?5:4).map(lineRow).join('')}</details>`:'')
  connections+=nearbyInfra(j)
  if(!ls.length)connections+=aside(ts.length?'此站收录了停站时刻，线路表尚未关联。':'分册暂缺这座车站的线路记录。可在世界图中查看附近的轨道和站点。')
  if(local()&&a[0].startsWith('赣州'))connections+=callout('./#hub=ganzhou','赣州铁路枢纽','高铁、普速与在建线路','git-branch','#13876a')
  if(same.length)connections+=`<div class="pills similar"><small>相近站名</small>${same.map(i=>key('s',i,esc(sname(i)),'pill')).join('')}</div>`
  let outgoing=''
  if(ts.length){
-  outgoing=aside(today(),'clock-3')+`<div class="passenger"><label>${icon('search',17)}<input id="dest" placeholder="筛到达站或车次，如 ${esc(sname(d.t[ts[0][0]][1].at(-1)))}" maxlength="65" spellcheck="false" autocomplete="off" aria-label="筛到达站或车次" value="${esc(boardQ)}" type="search"></label>${ico('pick','arrow-left-right','查两站直达',j)}</div><div id="departures">${board(j)}</div>`
+  outgoing=aside(today(),'clock-3')+trainMix(j)+`<div class="passenger"><label>${icon('search',17)}<input id="dest" placeholder="筛到达站或车次，如 ${esc(sname(d.t[ts[0][0]][1].at(-1)))}" maxlength="65" spellcheck="false" autocomplete="off" aria-label="筛到达站或车次" value="${esc(boardQ)}" type="search"></label>${ico('pick','arrow-left-right','查两站直达',j)}</div><div id="departures">${board(j)}</div>`
  }else if(d.t.length)outgoing+=aside('未收录该站的旅客时刻。列车经过的车站可能没有客运业务或没有对应快照。')
  return right+block(connections,outgoing)
 }
@@ -435,8 +992,8 @@ function queryView(raw){
  for(const i of links)for(const j of d.l[i][2])pins.add(j)
  active={active:[...links],stations:[...pins]}
  if(first[0]?.k==='s')active.pin=first[0].i
- if(first.length&&first[0].k==='t')active.seq=d.t[first[0].i][1]
- if(first.length&&first[0].k==='l'&&first[0].score<=-5)active.seq=d.l[first[0].i][2]
+ if(first.length&&first[0].k==='t'){active.seq=d.t[first[0].i][1];active.train=first[0].i;active.ink=playColor(d.t[active.train][0])}
+ if(first.length&&first[0].k==='l'&&first[0].score<=-5){active.line=first[0].i;active.seq=d.l[active.line][2];active.ink=colors(d.l[active.line][1])}
  if(!first.length)active={active:d.l.map((_,i)=>i),stations:d.priority}
  const tags=[['all','全部'],...scopes().filter(v=>v[0]!=='h')]
  const pills=`<div class="pills filterset">${tags.map(([k,s])=>key('filter',k,s,'pill '+(k===filter?'ison':''))).join('')}</div>`
@@ -460,16 +1017,16 @@ function searchUI(){
  el.onfocus=()=>{if(small())sheet.classList.add('enlarged')}
 }
 function showResults(){
- pause();run=null;searching=true;player.hidden=true
- pages.innerHTML=queryView(query);pages.scrollTop=0;updateFig()
+ pause();run=null;searching=true;player.hidden=true;stopEra();mapHeader()
+ document.title=query+' · '+meta.name+' · 世界铁道图鉴';pages.innerHTML=queryView(query);pages.scrollTop=0;updateFig()
 }
 function resetQuery(){
  clearTimeout(typing);$('#nq').value='';query='';filter='all';searching=false
  if(P.q)return go({})
- redraw()
+ mapHeader();redraw()
 }
 function updateBoard(){
- const out=$('#departures');if(out)out.innerHTML=board(P.s)
+ matchPrefix();const out=$('#departures');if(out)out.innerHTML=board(P.s)
 }
 function dialog(name,content,wide=false){
  pop.className=wide?'shelf':''
@@ -998,8 +1555,12 @@ function calculatePair(init=[]){
  if(init.length===2&&initial.every(i=>i>=0))toggle.click()
 }
 
-function updateFig(){
- if(active.mix)return paintCompare()
+function updateFig(retain=false){
+ if(active.mix){paintCompare();syncChrome();return}
+ if(active.home||active.dock){
+  $('#viewmode').innerHTML='';$('#legendbox').innerHTML=''
+  net.set(d,active,retain);syncChrome();return
+ }
  const trip=!!run,arr=d.ks.filter(k=>active.active.some(i=>d.l[i][1]===k))
  $('#viewmode').innerHTML=trip?`<div class="floattext" style="--rail:${run.ink}"><i></i><b>${esc(run.train?d.t[run.i][0]:routeName(d.l[run.i]))}</b><span>逐站示意</span></div>`:`<div class="modesnb">${[['lines','线路'],['reg','地区'],['op',verb()]].map(([v,n])=>key('paint',v,n,net.coloring===v?'active':'')).join('')}</div>`
  const legend=$('#legendbox')
@@ -1008,7 +1569,8 @@ function updateFig(){
  const items=net.coloring==='lines'?arr.map(k=>[className(k),colors(k),'kind',k]):opts.slice(0,9).map(g=>[groupName(group,g),tint[groupIdx(group,g)%tint.length],group,g])
  legend.innerHTML=trip||!items.length?'':`<div class="mapkey">${items.map(([n,col,k,v])=>key(k,v,`<i style="background:${col}"></i><span>${esc(n)}</span>`)).join('')}</div>`
  $('#zoomers').innerHTML=ico('zoom','plus','放大',1)+ico('zoom','minus','缩小',-1)+ico('fit','locate-fixed','回到当前全图')+ico('focus','maximize','专注示意图')
- net.set(d,active)
+ net.set(d,active,retain)
+ syncChrome()
 }
 function buildPlayer(){
  player.hidden=!run
@@ -1079,6 +1641,7 @@ function cleanState(q){
   const val=k==='t'&&d.no.has(simple(q[k]||''))&&/[a-z]/i.test(q[k])?d.no.get(simple(q[k])):q[k]
   if(!invalid(val)&&/^\d+$/.test(val)&&d[k][+val]){
    p[k]=k==='s'?(d.aliasTo?.[+val]??+val):+val;p.v=k
+   if(k==='s'&&q.near==='1')p.near='1'
    if((k==='t'||k==='l')&&!invalid(q.at)&&(k==='t'?d.t[p.t][1]:d.l[p.l][2]).includes(+q.at))p.at=+q.at
    return p
   }
@@ -1093,6 +1656,15 @@ if(!invalid(q.u)&&/^\d+$/.test(q.u)&&d.cities?.[+q.u]){p.u=+q.u;p.v=['l','s','u'
  if(v==='s'&&q.service)p.service='1'
  if(v==='t'&&q.prefix&&/^[A-Z0-9-]{1,16}$/.test(q.prefix))p.prefix=q.prefix
  if(q.q)p.q=q.q.slice(0,70)
+ if(!p.g&&!p.b&&!p.q){
+  if(local()&&Object.hasOwn(areas,q.area)&&['l','g','s'].includes(v))p.area=q.area
+  else if(q.list==='1')p.list='1'
+  else if(v==='l'&&p.type==null){
+   if(local()&&eras.includes(q.era)&&q.era!=='now')p.era=q.era
+   else if(['op','reg'].includes(q.color))p.color=q.color
+   else if(q.hide&&/^\d+(?:-\d+)*$/.test(q.hide)&&q.hide.length<=40)p.hide=q.hide
+  }
+ }
  return p
 }
 function go(options,replace=false){
@@ -1108,8 +1680,9 @@ function go(options,replace=false){
 }
 function ui(){
  titlebar.innerHTML=icon('library-big',20)+'<b>'+esc(meta.name)+'</b>'+icon('chevrons-up-down',15)
- $('#toplinks').innerHTML=`<a href="${esc(worldHash('country',cc))}">${icon('map',18)}<span>世界图</span></a>${key('book','',icon('layout-grid',17)+'<span>全部分册</span>') }${ico('share','share-2','分享本页')}${ico('help','circle-help','数据来源和帮助')}`
+ $('#toplinks').innerHTML=`<a href="${esc(worldHash('country',cc))}" title="世界图" aria-label="世界图">${icon('globe',18)}<span>世界图</span></a>${ico('myList','bookmark','我的收藏') }${ico('share','share-2','分享本页') }${ico('help','circle-help','数据来源和帮助')}`
  searchUI()
+ mapHeader()
 }
 function redraw(){
  pause();player.hidden=true;run=null;bag=[];active=null;last=-1;pos=0;net.coloring='lines'
@@ -1147,11 +1720,20 @@ async function navigate(){
  if(shelf[section]?.link){location.href=shelf[section].link;return}
  if(pop.open)pop.close()
  if(cc!==section)$('#boot').hidden=false
+ net.warm(section,q.t!=null)
  try{
   const data=await dataFor(section)
   if(id!==token)return
   d=data;cc=section;meta=shelf[cc];P=cleanState(q);query=P.q||'';filter='all';boardQ='';sort='time';searching=false
+  overviewKind=P.color||'lines'
+  hiddenTypes=new Set(P.hide?P.hide.split('-').map(Number).filter(j=>d.ks.includes(j)):[])
+  if(hiddenTypes.size===d.ks.length)hiddenTypes.clear()
+  if(!opening()||!local())stopEra()
   sheet.classList.remove('enlarged')
+  const layout=$('#layout')
+  if(!opening())layout.classList.remove('maximized')
+  layout.classList.toggle('nbfront',homeMap())
+  layout.classList.toggle('nbstory',opening()&&P.era!=null)
   ui();redraw()
   $('#boot').hidden=true
   if(arg==='books')books()
@@ -1174,20 +1756,20 @@ function drive(k,id='',z=''){
  if(k==='close'){pop.close();return}
  if(k==='book')return books()
  if(k==='help')return help()
- if(!d)return
+ if(!d||explorerAction(k,id,z))return
  if(k==='home')return go({})
  if(k==='back'){
   if(history.state?.notebook&&history.state.back!==location.hash){history.back();return}
-  return go({v:P.x?P.v:P.g?'g':P.b?'b':P.t!=null?'t':'l'})
+  return go({v:P.x?P.v:P.g?'g':P.b?'b':P.t!=null?'t':'l',list:P.l!=null?'1':''})
  }
  if(k==='share')return share()
  if(k==='clear')return resetQuery()
  if(k==='filter'){filter=id;showResults();return}
- if(k==='tab')return go({g:P.g,b:P.b,u:P.u,v:id})
+ if(k==='tab')return go({g:P.g,b:P.b,u:P.u,area:P.area,v:id,list:id==='l'?'1':''})
  if(k==='prefix')return go({...P,prefix:id})
  if(k==='type')return go({...P,type:id})
  if(k==='service')return go({...P,service:P.service?'':1})
- if(k==='kind'){if(P.type===id)return go({});return go({type:id})}
+ if(k==='kind')return go({g:P.g,b:P.b,u:P.u,area:P.area,type:P.type===id?'':id,list:1})
  if(k==='more'){
   const n=bag.slice(batch,batch+80)
   $('#nlist')?.insertAdjacentHTML('beforeend',n.map(x=>x.k==='direct'?trainRow(x.i,x.a,x.b):entry(x)).join(''))
@@ -1213,14 +1795,13 @@ function drive(k,id='',z=''){
  if(k==='enlarge'){sheet.classList.toggle('enlarged');return}
  if(k==='zoom')return net.zoom(+id>0?1.52:.658)
  if(k==='fit')return net.fit()
- if(k==='focus'){$('#layout').classList.toggle('maximized');return}
- if(k==='paint'){net.coloring=id;updateFig();return}
  if(k==='play')return play()
  if(k==='step'&&run){pause();seek((+id>0?Math.floor(pos):Math.ceil(pos))+(+id),true);return}
  if(k==='jump'&&run){pause();seek(+id);net.focus(+id);sheet.classList.remove('enlarged');return}
  if(k==='now'&&run)return go({s:run.seq[last]})
  if(k==='rate'){speed=speed===1?2:speed===2?4:speed===4?.5:1;$('.rate').textContent=speed+'×';return}
  if(k==='timetable'){
+  if(P.near){go({...P,near:''},true);requestAnimationFrame(()=>{if(!P.near)drive('timetable')});return}
   const el=$('.passenger');if(small())sheet.classList.add('enlarged');requestAnimationFrame(()=>{if(el)pages.scrollTop=el.offsetTop;net.request()});return
  }
  if(k==='groupPair')return pairGroups(P.g?'g':P.b?'b':P.v,id)
@@ -1278,10 +1859,11 @@ document.addEventListener('keydown',e=>{
  if(e.target.matches('input,select,textarea')||pop.open||$('#linkdlg')?.open)return
  if(e.key==='/'){e.preventDefault();$('#nq')?.focus()}
  if(e.key==='Escape'){
-  if(searching)resetQuery()
-  else if($('#layout').classList.contains('maximized'))$('#layout').classList.remove('maximized')
+  if(!$('#mapStyle').hidden)mapStyle()
+  else if(searching)resetQuery()
+  else if($('#layout').classList.contains('maximized'))drive('focus')
   else if(sheet.classList.contains('enlarged'))sheet.classList.remove('enlarged')
-  else if(run||P.g||P.b||P.s!=null||P.x)drive('back')
+  else if(!homeMap())drive('back')
  }
  if(e.key===' '&&e.target===document.body&&run){e.preventDefault();play()}
 })

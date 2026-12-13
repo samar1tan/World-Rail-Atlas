@@ -10,7 +10,14 @@ Explore six continents by rail, from a world map down to a single station. Follo
 :--:|:--:
 ![Ginza Line between Shibuya and Asakusa](docs/ginza-zh.png) | ![Six rail corridors serving the wider Ganzhou area](docs/ganzhou-zh.png)
 
+[China Railway guide](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN) | [From East China to Jiangxi](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&g=江西)
+:--:|:--:
+![China Railway by line type, railway bureau or region](docs/china-zh.png) | ![Station shortcuts and railway lines in Jiangxi](docs/jiangxi-zh.png)
+
 ## Try these journeys
+
+- Start on the [China Railway map](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN), select East China, then Jiangxi. At [Ganzhou West](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&s=4224), switch between the two lines serving the station and the [nearby network](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&s=4224&near=1). Nearby stations are not necessarily connected.
+- Follow three openings around Ganzhou in [1996](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&era=1996), [2019](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&era=2019) and [2021](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&era=2021). The timeline highlights today's corresponding route for each event. The [Changsha–Ganzhou project](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&era=plan) appears separately.
 
 - [Shibuya to Asakusa](https://samar1tan.github.io/World-Rail-Atlas/japan.html#view=routes&from=3445&to=3162). Open the Ginza Line and switch between today's 19 stops and the original four. The station named Ginza came later.
 - [Ganzhou West to Shenzhen North](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&view=times&from=4224&to=3088&trains=178-1612). Both trains are direct. G269 runs non-stop on this section, while G2723 makes three intermediate calls and takes 28 minutes longer in this sample.
@@ -33,6 +40,8 @@ The world map includes 1,540 representative journeys, 90,111 railway station rec
 - Japan includes 596 passenger line records, 12 reconstructed through services and 9,046 station groups. Explore JR, private railways, subways and trams by region and operator.
 - The China Railway guide includes 759 source line records, seven additional corridors and three explicitly labelled train samples. It has 5,054 station and junction records, including six name redirects. All 3,227 stations in the 11,569 train records have a line or stopping pattern. The source version is dated 24 November 2026.
 - Seventeen guides provide timetable samples for China, the United States, Canada, India, Germany, France, Spain, Poland, Australia, Malaysia, Finland, Italy, New Zealand, Czechia, Austria, the Netherlands and Norway. Scope varies. Examples include Victoria in Australia, Trenord services in Lombardy and suburban trains around Auckland. Each guide identifies its source and date.
+
+In the geographic China guide, 5,217 sections across 588 records use simplified reference alignments. Timetable paths cover at least part of 8,844 train records, including all consecutive stops for 7,527. Dashes indicate gaps in the evidence. Dotted station rings indicate estimated intermediate positions. The other guides generally connect recorded stops. The [downloads page](https://samar1tan.github.io/World-Rail-Atlas/data-world.html) describes the data and licenses.
 
 Check with operators before travelling. The atlas has no live service alerts, ticket inventory or complete operating calendar. Line geometry is simplified and project status reflects the cited sources.
 

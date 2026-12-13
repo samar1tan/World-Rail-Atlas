@@ -6,7 +6,7 @@
   "description": "World Rail Atlas with 40 interactive railway guides, station diagrams and timetable samples",
   "license": "MIT",
   "scripts": {
-    "test": "node tests/integrity.mjs && node tests/japan.mjs && node tests/notebook-check.mjs && node tests/connections.mjs",
+    "test": "node tests/integrity.mjs && node tests/japan.mjs && node tests/notebook-check.mjs && node tests/connections.mjs && node tests/explorer.mjs",
     "build": "npm test"
   },
   "engines": {
