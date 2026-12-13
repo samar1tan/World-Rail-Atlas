@@ -113,10 +113,19 @@ export function examples(graph,priority,pairs=[],start=null){
  return result
 }
 
+// Optional GTFS bits are kept only at passenger stops. A "1" prevents
+// boarding, a "2" prevents alighting and a "4" flags an on-request stop.
+export function stopRule(row,pos){
+ const code=+(row?.[5]?.[pos]||0)
+ const note=code&1?'只下不上':code&2?'只上不下':''
+ return [note,code&4?'按需停靠':''].filter(Boolean).join(' · ')
+}
 export function directSegments(records,byTrain,origins,destinations){
  const found=[],ends=new Set(destinations)
  for(const j of new Set(origins))for(const [id,start] of byTrain[j]||[]){
-  const [,seq,t]=records[id],end=seq.findIndex((v,i)=>i>start&&v!==j&&ends.has(v))
+  const [,seq,t,,,access]=records[id]
+  if(access?.[start]&1)continue
+  const end=seq.findIndex((v,i)=>i>start&&v!==j&&ends.has(v)&&!(access?.[i]&2))
   if(end>start)found.push([id,start,end,t[2*start+1]%1440,t[2*end]-t[2*start+1]])
  }
  return found
@@ -126,7 +135,7 @@ export function segmentData(records,result){
  const [i,a,b]=result,[name,seq,minutes]=records[i]
  const t0=minutes[2*a+1],t1=minutes[2*b]
  const stops=seq.slice(a,b+1).map((j,n)=>({
-  j,minute:n?minutes[2*(a+n)]:t0,depart:n===b-a?t1:minutes[2*(a+n)+1],
+  j,rule:stopRule(records[i],a+n),minute:n?minutes[2*(a+n)]:t0,depart:n===b-a?t1:minutes[2*(a+n)+1],
   fraction:n===b-a?1:(minutes[2*(a+n)]-t0)/Math.max(t1-t0,1)
  }))
  stops[0].fraction=0

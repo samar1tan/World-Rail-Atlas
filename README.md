@@ -1,82 +1,76 @@
-# 世界铁道图鉴
+# World Rail Atlas
 
-从六大洲的铁路网络一路点到一座车站。可以跟着列车逐站巡游，在一张图里比较运营公司，也可以拖动年份，看看哪些线路在同一年代出现。
+English · [简体中文](README.zh-CN.md)　｜　[Open the atlas](https://samar1tan.github.io/World-Rail-Atlas/) · [Browse 40 railway guides](https://samar1tan.github.io/World-Rail-Atlas/network.html#books)
 
-这是独立制作的中文铁路图鉴。开源版采用公共交通线路示意图。站间距离、转角和图上位置经过简化，不能用于定位、导航或判断实际行车时间。
+[![World Rail Atlas with railway networks, land, water and terrain on six continents](docs/atlas-zh.png)](https://samar1tan.github.io/World-Rail-Atlas/)
 
-[打开世界图](https://samar1tan.github.io/World-Rail-Atlas/) · [浏览 40 本分册](https://samar1tan.github.io/World-Rail-Atlas/network.html#books)
+Explore six continents by rail, from a world map down to a single station. Follow a train across several operators, compare two stopping patterns or move the timeline to see how a line grew.
 
-## 试试这几条路线
+[Tokyo's Ginza Line](https://samar1tan.github.io/World-Rail-Atlas/japan.html#r=2&p=13&line=410) | [The Ganzhou rail hub](https://samar1tan.github.io/World-Rail-Atlas/#hub=ganzhou)
+:--:|:--:
+![Ginza Line between Shibuya and Asakusa](docs/ginza-zh.png) | ![Six rail corridors serving the wider Ganzhou area](docs/ganzhou-zh.png)
 
-- **日本**　从「日本篇」进入关东、东京都和银座线。切到 1927 年的四站区间，再回到全线看换乘。打开运营公司视图，可以比较 JR 和私铁的网络。
-- **中国铁路**　搜索「赣州」进入枢纽，查看京九铁路、昌赣高铁和赣深高铁。打开赣州西，输入深圳北查看资料收录的直达车次。线路表另含技术站和线路所。
-- **德国**　在分册中搜索「柏林中央站」，打开一趟列车，再看沿途车站。可用中文和当地名称检索部分主要车站。
-- **世界**　对比高速、夜行和山地列车的线路、耗时与高程。进入城市轨道图，可以按年代查看已收录的区段。
+## Try these journeys
 
-## 两站、两家运营方、两个年代
+- [Shibuya to Asakusa](https://samar1tan.github.io/World-Rail-Atlas/japan.html#view=routes&from=3445&to=3162). Open the Ginza Line and switch between today's 19 stops and the original four. The station named Ginza came later.
+- [Ganzhou West to Shenzhen North](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&view=times&from=4224&to=3088&trains=178-1612). Both trains are direct. G269 runs non-stop on this section, while G2723 makes three intermediate calls and takes 28 minutes longer in this sample.
+- Compare stations served by [SBB and BLS](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CH&v=b&x=SBB&y=BLS) or explore the [Nanchang and Guangzhou railway bureaus](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&v=b&x=南昌&y=广州).
+- Explore [railway history in Laos](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=LA&v=h) or [historical passenger, freight and network statistics for Germany](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=DE&v=h).
 
-- [赣州西到深圳北](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&view=times&from=4224&to=3088&trains=178-1612)可以对比 G269 和 G2723 的区间时间和中间停站。下拉菜单可换成其他车次。
-- [涩谷到浅草](https://samar1tan.github.io/World-Rail-Atlas/japan.html#view=routes&from=3445&to=3162)可以展开银座线的站序。从中间站进入线路或车站卡片，查看换乘和运营公司。
-- [南昌局和广州局](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&v=b&x=南昌&y=广州)按铁路局对照站点归属和关联线路。[瑞士铁路](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CH&v=b&x=SBB&y=BLS)可以看两家运营方的共同站点。
-- [中老铁路](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=LA&v=h)把通车与开行国际客车分开记录，附出处与站序对照。[德国铁路](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=DE&v=h)还有里程和客货周转量图表。
+The connections view links up to five line segments using station IDs in one guide. It ignores walking transfers, direction and schedules. The direct trains view looks for an ordered pair of stops in a single train record and respects boarding and alighting restrictions when provided.
 
-两站查询分成「线路关系」和「直达时刻」。前者用同一分册中的站点标识连接至多五段站序，双向比较，忽略步行换乘、方向和班次。后者只查收录的同一趟列车。两种视图都支持复制链接。出发前请核实上下客限制及实际运行安排。
+## Coverage
 
-## 收录范围
+The world map includes 1,540 representative journeys, 90,111 railway station records and 236 urban networks. The guides use additional, overlapping sources. Treat the counts as records in each collection.
 
-图鉴包含 1,540 条代表旅程、90,111 个世界铁路站点和 236 座城市的轨道交通资料。40 本分册覆盖 20 个长路网与 20 个铁迷旅行主题。分册和世界图使用不同的资料集，统计有重叠。
-
-| 分组 | 国家和地区 |
+| Collection | Countries and regions |
 | --- | --- |
-| 铁路里程专题 | 中国、日本、美国、俄罗斯、印度、加拿大、德国、南非、澳大利亚、巴西、法国、意大利、墨西哥、乌克兰、波兰、阿根廷、伊朗、哈萨克斯坦、西班牙、英国 |
-| 铁迷精选 | 瑞士、韩国、奥地利、中国香港、中国台湾、老挝、越南、泰国、马来西亚、印度尼西亚、荷兰、挪威、瑞典、比利时、芬兰、捷克、匈牙利、罗马尼亚、土耳其、新西兰 |
+| 20 extensive networks | China, Japan, United States, Russia, India, Canada, Germany, South Africa, Australia, Brazil, France, Italy, Mexico, Ukraine, Poland, Argentina, Iran, Kazakhstan, Spain, United Kingdom |
+| 20 railfan selections | Switzerland, South Korea, Austria, Hong Kong (China), Taiwan (China), Laos, Vietnam, Thailand, Malaysia, Indonesia, Netherlands, Norway, Sweden, Belgium, Finland, Czechia, Hungary, Romania, Türkiye, New Zealand |
 
-选篇参考[公开铁路里程表](https://en.wikipedia.org/wiki/List_of_countries_by_rail_transport_network_size)。各地统计年份与定义不一，分组顺序不代表里程排名。
+[Published route lengths](https://en.wikipedia.org/wiki/List_of_countries_by_rail_transport_network_size) informed the first collection. Reporting years and definitions vary, so the order carries no ranking.
 
-- 日本篇有 596 条客运线路记录、12 条重组运行路径和 9,046 个站组。历史图取现有线形示意当年新干线通达范围，传统干线仅展示选段。
-- 中国铁路分册有 759 条线路表记录、5,053 个站点及线路所、11,569 条车次记录，时刻快照来自 2026 年 11 月 24 日。
-- 中国、美国、加拿大、印度、德国、法国、西班牙、波兰、澳大利亚分册提供时刻样本。覆盖范围各异，例如澳大利亚仅收录维多利亚州时刻。各册标出日期、来源和采用的时区。
-- 线路记录包括实体线路、列车停站方案、城轨线和代表旅程。跨区服务可以出现多次。缺少可靠站序的城轨条目仅供检索。车站附近的轨道不能用来推断列车是否停靠。
+- Japan includes 596 passenger line records, 12 reconstructed through services and 9,046 station groups. Explore JR, private railways, subways and trams by region and operator.
+- The China Railway guide includes 759 source line records, seven additional corridors and three explicitly labelled train samples. It has 5,054 station and junction records, including six name redirects. All 3,227 stations in the 11,569 train records have a line or stopping pattern. The source version is dated 24 November 2026.
+- Seventeen guides provide timetable samples for China, the United States, Canada, India, Germany, France, Spain, Poland, Australia, Malaysia, Finland, Italy, New Zealand, Czechia, Austria, the Netherlands and Norway. Scope varies. Examples include Victoria in Australia, Trenord services in Lombardy and suburban trains around Auckland. Each guide identifies its source and date.
 
-时刻资料未接入实时余票、开行日历和临时调整。规划与工程状态以所列资料日期为准。出行请核对运营方公告。
+Check with operators before travelling. The atlas has no live service alerts, ticket inventory or complete operating calendar. Line geometry is simplified and project status reflects the cited sources.
 
-## 本地运行
+## Editions and local use
 
-使用支持 ES 模块和 DecompressionStream 的现代浏览器。网站没有运行时包依赖。静态服务器只需指向 `dist` 目录。
+[GitHub Pages](https://github.com/samar1tan/World-Rail-Atlas/tree/gh-pages) serves the geographic edition with a globe, terrain, coastlines and historical views of Japan. The `main` branch ships a lighter schematic edition for static hosting and EdgeOne. Both editions use the same guide and timetable records. Diagram spacing has no geographic scale.
+
+To serve the schematic edition from `main`, use a local static server and a browser with ES modules and DecompressionStream.
 
 ```sh
 python3 -m http.server 8080 --directory dist --bind 127.0.0.1
 ```
 
-用浏览器访问本机端口 8080。直接双击源文件会受浏览器的本地文件安全策略限制。Node.js 18 及以上版本可以运行完整性测试。
+Open port 8080 in your browser. For the geographic edition, check out `gh-pages` separately and serve its root directory. The geographic edition includes the original modules alongside generated page bundles. Serve each `.bin` file as an opaque byte stream so the browser can decompress it once.
 
-```sh
-npm test
-```
+Run `npm test` on `main` with Node.js 18 or later. No dependency install is required. The suite checks the world index, rail geometry, stop ordering, same-train journeys, cross-midnight times, source files and regression cases for Ganzhou and the Ginza Line. [EdgeOne settings](edgeone.json) define the static output and response headers.
 
-测试核对全站索引、站序、图形、时刻、跨日单调性、来源文件以及赣州西和银座线等回归样例。EdgeOne Pages 的输出目录与安全响应头配置在 [edgeone.json](edgeone.json)。也可以将 `dist` 部署到其他静态托管服务。请将 `.bin` 文件按原样提供，避免服务器自动把文件内部的 gzip 压缩作为 HTTP 内容编码。
-
-## 项目结构
-
-| 路径 | 内容 |
+| Files on `main` | Purpose |
 | --- | --- |
-| `dist/index.html`、`dist/world/` | 世界图、站线检索、跨册检索、旅程巡游与各地统计 |
-| `dist/network.html`、`dist/world/notebook.js` | 分册目录、站序图、列车时刻与两站查询 |
-| `dist/world/connections.js`、`dist/world/links.js` | 两站关系、同名站选择和可展开的站序图 |
-| `dist/world/milestones.js` | 分册铁路史选录、资料出处和现代站序对照 |
-| `dist/japan.html`、`dist/data/` | 日本篇、线路和运营公司、历史对照与规划 |
-| [数据来源与下载](dist/data-world.html) | 来源、处理方式、许可、字段说明和完整数据分片 |
-| [测试](tests/) | 不依赖第三方测试框架的数据检查 |
+| [World atlas](dist/world/main.js) and [map](dist/world/map.js) | Navigation, route playback and map gestures |
+| [Guides](dist/world/notebook.js) and [catalog](dist/world/catalog.js) | Stations, lines, operators, timetables and search |
+| [Connections](dist/world/connections.js) and [links](dist/world/links.js) | Station matching, route graphs and train comparisons |
+| [History](dist/world/milestones.js) | Dated entries and sources |
+| [Japan](dist/japan.html) | Regional exploration, operators, through services and plans |
+| [Tests](tests/) | Data and interaction logic checks |
 
-页面从本站读取数据，搜索词在浏览器内处理，收藏使用浏览器本地存储。项目代码不接入广告、第三方分析、账号或定位服务。托管平台可能依照自身规则处理访问日志。请勿在公开反馈中提供个人行程、车票、证件、登录信息或未脱敏的截图。
+## Privacy and contributions
 
-## 许可
+Search runs in your browser. Bookmarks are stored locally. The app includes no tracking, advertising, account system or geolocation request. The geographic edition's optional street layer is off by default and requests map tiles for the visible area when enabled. Hosting providers may keep access logs.
 
-原创程序代码以 [MIT](LICENSE) 发布。图鉴使用 AI 辅助开发，风景插画由 AI 生成。第三方资料、数据库、字体与组件保留各自许可。
+Corrections are welcome. Include a station or line, the effective date and a public source. Leave personal itineraries, tickets, private screenshots and account details out of public issues.
 
-- © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。铁路衍生数据库采用 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)，完整分片随仓库提供。
-- [World Train Map](https://worldtrainmap.com/dataset/) 的列车事实资料采用 CC BY 4.0，轨迹采用 ODbL 1.0。详见[原始许可](dist/world/trains-license.txt)。
-- 日本国土交通省[国土数值信息 N02 2025](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html) 和 [wensimehrp 中国铁路 GTFS](https://github.com/wensimehrp/chinese-railway-gtfs) 按 CC BY 4.0 使用。图鉴进行了分类、合并、翻译、匹配和重绘。
-- 其余地区时刻、城轨、统计和高程资料逐项列于[数据说明](dist/data-world.html)。另见[印度资料许可](dist/assets/indian-railway-license.txt)、[波兰时刻署名](dist/assets/polish-rail-credits.txt)和[字体及图标许可](dist/assets/licenses.txt)。
+## Licensing and sources
 
-图鉴与所列铁路运营方、资料发布机构没有隶属关系。欢迎提交可复核的线路、站名和历史资料更正，建议附上公开来源和生效日期。
+Original program code is available under the [MIT License](LICENSE). Data, fonts, artwork and third-party components retain their respective terms. AI tools assisted development and generated the landscape illustrations. This independent atlas has no affiliation with railway operators or data publishers.
+
+- © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The derived rail database is distributed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), including the downloadable data files.
+- [World Train Map](https://worldtrainmap.com/dataset/) provides train facts under CC BY 4.0 and tracks under ODbL 1.0. See the [source notice](dist/world/trains-license.txt).
+- Japan's [MLIT N02 2025](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html) and [Chinese Railway GTFS by wensimehrp](https://github.com/wensimehrp/chinese-railway-gtfs) are used under CC BY 4.0. Changes include classification, translation, matching, merging and redrawing.
+- Historical graphics in the geographic edition derived from [MLIT N05](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N05-2025.html) are for [non-commercial use](https://nlftp.mlit.go.jp/ksj/other/agreement_02.html). The original N05 database is excluded.
+- The [data catalog](https://samar1tan.github.io/World-Rail-Atlas/data-world.html) lists timetable providers, dates, modifications and applicable terms including CC BY 4.0, CC0 and NLOD. See also [Indian data](dist/assets/indian-railway-license.txt), [Polish timetable credits](dist/assets/polish-rail-credits.txt) and [fonts and icons](dist/assets/licenses.txt).

@@ -3,12 +3,19 @@ import {gunzipSync} from 'node:zlib'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
 const dir=resolve(process.argv[2]||'dist')
-const {buildGraph,connections,examples,stationSearch,directSegments,segmentData}=await import(dir+'/world/connections.js')
-const {shelf,prepare,simple}=await import(dir+'/world/catalog.js')
+const {buildGraph,connections,examples,stationSearch,directSegments,segmentData,stopRule}=await import(dir+'/world/connections.js')
+const {shelf,prepare,simple,searchBook}=await import(dir+'/world/catalog.js')
 const {milestones,presentPairs}=await import(dir+'/world/milestones.js')
 const {events,plans}=await import(dir+'/world/content.js')
 const {makeGuide,readPair}=await import(dir+'/world/links.js')
 const get=name=>JSON.parse(gunzipSync(readFileSync(dir+'/world/'+name+'.bin')))
+const limited=[['Local',[1,2,3,4],[0,0,6,7,12,15,18,18],'','','0124']]
+const at=[[],[[0,0]],[[0,1]],[[0,2]],[[0,3]]]
+assert.equal(directSegments(limited,at,[2],[4]).length,0)
+assert.equal(directSegments(limited,at,[1],[3]).length,0)
+assert.equal(directSegments(limited,at,[3],[4]).length,1)
+assert(stopRule(limited[0],3))
+assert.equal(directSegments(limited,at,[1],[3,4])[0][2],3)
 const stations=Array.from({length:15},(_,i)=>({name:String(i)}))
 const graph=buildGraph(stations,[
  {seq:[0,1,2,3]},{seq:[3,4,2,5]},{seq:[5,6,7]},{seq:[7,8,9,10],ring:true},
@@ -88,6 +95,19 @@ for(const [code,m]of Object.entries(shelf)){
  }
  if(d.t.length){
   scheduled++
+  for(const [i,t]of d.t.entries()){
+   const mask=t[5],ids=t[1]
+   if(mask){assert.equal(mask.length,ids.length,code+t[0]);assert(/^[0-7]+$/.test(mask))}
+   if(i>=120)continue
+   const start=ids.findIndex((_,u)=>!(mask?.[u]&1))
+   if(start<0)continue
+   let last=ids.length-1
+   while(last>start&&(mask?.[last]&2||ids[last]===ids[start]))last--
+   if(start===last)continue
+   const route=directSegments(d.t,d.byTrain,[ids[start]],[ids[last]])
+   assert(route.some(r=>i===r[0]),code+' '+t[0])
+   assert(route.every(([id,a,b])=>!(d.t[id][5]?.[a]&1)&&!(d.t[id][5]?.[b]&2)))
+  }
   const [,seq]=d.t[0],a=seq[0],b=seq.findLast?seq.findLast(k=>k!==a):seq.find(k=>k!==a)
   const r=directSegments(d.t,d.byTrain,[a],[b])
   assert(r.some(k=>k[0]===0))
@@ -101,6 +121,22 @@ for(const [code,m]of Object.entries(shelf)){
  }
  if(code==='FR')assert(d.t.every(t=>!/^Car\s/i.test(t[0])))
  if(code==='CN'){
+  const visited=new Set(d.t.flatMap(t=>t[1]))
+  assert.equal(visited.size,3227)
+  for(const j of visited)assert(d.byLine[j].length,d.s[j][0])
+  for(const [pre,cur]of Object.entries(d.aliasTo)){
+   assert(!d.priority.includes(+pre))
+   assert(d.priority.includes(cur))
+   assert(searchBook(d,d.s[pre][0],'s').some(t=>t.i===cur))
+  }
+  for(const label of ['赣州','贛州','Ganzhou','赣州市']){
+   const hits=searchBook(d,label,'l').slice(0,6).map(t=>t.i)
+   assert.deepEqual([...hits].sort((a,b)=>a-b),[29,53,54,615,616,617],label)
+  }
+  for(const [name,n] of [['雄商高铁',16],['西康高铁',5],['哈伊高铁',9],['琶莲城际',4]]){
+   const hit=searchBook(d,name,'l')[0]
+   assert.equal(d.l[hit.i][2].length,n)
+  }
   const [a,b]=['赣州西','深圳北'].map(n=>g.match(n).exact[0])
   const r=directSegments(d.t,d.byTrain,[a],[b])
   assert.equal(r.length,28)
@@ -122,4 +158,5 @@ check(jp,js.map((_,i)=>i),[[3445,3162],[3162,6111],[3329,3343]],'JP')
 const ginza=connections(jp,3445,3162).find(v=>v[0].id===410)
 assert.equal(ginza[0].seq.length,19)
 assert.equal(total,Object.keys(shelf).length)
+assert.equal(scheduled,17)
 console.log({books:total,examplePairs:pairs,withSchedules:scheduled,smallGraphChecks:45*6*14})

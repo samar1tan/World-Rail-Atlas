@@ -114,6 +114,7 @@ async function go(props={},method='push',animated=true){
  shut();paused();erase();$('#layers').hidden=true
  const next={...base(),...props}
  const t=DB.routes[next.r],v=DB.towns[next.u]
+ if(next.hub)getBook('CN').catch(()=>{})
  if(next.hub||next.track>=0||next.stop>=0||v||t){
   A.loading=true;document.documentElement.classList.add('fetching')
   try{
@@ -138,8 +139,7 @@ async function go(props={},method='push',animated=true){
     if(next.a>=0&&!t.areas.includes(next.a))next.a=-1
     await Promise.all([tripData(t),tripData(DB.routes[next.r2])])
    }else{
-    await loadStops()
-    await loadTracks().catch(()=>{})
+    await Promise.all([loadStops(),loadTracks().catch(()=>{})])
     const p=DB.stops[next.stop]
     if(p)Object.assign(next,areaFor(p[1]));else next.stop=-1
    }
@@ -546,7 +546,7 @@ async function start(){
  $('#boot').remove()
  document.body.classList.add('ready')
  A.map.mark()
- idle(()=>loadTracks().catch(()=>{}),2100)
+
 }
 start().catch(e=>{
  console.error('无法初始化图鉴',e)

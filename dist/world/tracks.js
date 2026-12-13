@@ -24,14 +24,18 @@ export const span=s=>bnd(s.map(i=>DB.stops[i].slice(2,4)))
 const add=(m,k,v)=>{if(m.has(k))m.get(k).push(v);else m.set(k,[v])}
 export async function loadTracks(){
  if(DB.tracks)return DB.tracks
- if(!DB.networkIndex)DB.networkIndex=Promise.all([pull('trackindex'),pull('waynames'),pull('routestops'),loadStops()]).then(([rows,names,runs])=>{
+ if(!DB.networkIndex)DB.networkIndex=Promise.all([pull('trackindex'),pull('waynames'),pull('routestops'),loadStops()]).then(async ([rows,names,runs])=>{
   DB.waynames=names;DB.nearRail=new Map();DB.nearRoute=new Map();DB.byName=new Map()
-  DB.tracks=rows.map(([n,tag,address,st],id)=>{
+  const built=new Array(rows.length)
+  for(let id=0;id<rows.length;id++){
+   const [n,tag,address,st]=rows[id]
    const name=alias[id]?.[0]||names[n],alt=alias[id]?.[1]||canon(name)
    const item={id,name,n,tag,address,st,index:trainKey([name,names[n],alt,kindName[tag]].join(' '))}
    for(const i of st)add(DB.nearRail,i,id)
-   add(DB.byName,n,id);return item
-  })
+   add(DB.byName,n,id);built[id]=item
+   if(id%1200===1199)await(globalThis.scheduler?.yield?.()||new Promise(r=>setTimeout(r,0)))
+  }
+  DB.tracks=built
   runs.forEach((ids,i)=>{for(const id of ids)add(DB.nearRoute,id,i)})
   return DB.tracks
  }).catch(e=>{DB.networkIndex=null;throw e})

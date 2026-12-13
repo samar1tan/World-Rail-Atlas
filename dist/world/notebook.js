@@ -1,7 +1,7 @@
 import {milestones,presentPairs} from './milestones.js'
 import {railCar} from './art.js'
 import {linkTabs,makeGuide,openLinks,closeLinks,sharePair,readPair} from './links.js'
-import {directSegments,segmentData} from './connections.js'
+import {directSegments,segmentData,stopRule} from './connections.js'
 import {openShelf} from './books.js'
 import {$,$$,icon,fmt,esc,clamp,link,normal,opn,small,pull} from './core.js'
 import {events,plans,sources} from './content.js'
@@ -31,7 +31,7 @@ const groupName=(type,n)=>type==='b'?codeName(n,cc):n
 const groupIdx=(type,n)=>(type==='b'?d.bs:d.gs).indexOf(n)
 const stopsLabel=()=>local()?'站点及线路所':'站点记录'
 const tick=(n,base=0)=>time(n)+(n>=base+1440?' <sup>+'+(Math.floor(n/1440)-Math.floor(base/1440))+'</sup>':'')
-const today=()=>local()?'时刻快照 '+d.date+' · 实际开行请以铁路 12306 为准':(d.zone?d.date+' · '+d.zone:d.date)+' · 班次以运营方公告为准'
+const today=()=>local()?'时刻资料版本 '+d.date+' · 实际开行请以铁路 12306 为准':(d.zone?d.date+' · '+d.zone:d.date)+' · 班次以运营方公告为准'
 function lineRow(i){
  const l=d.l[i],k=l[1],n=routeName(l),txt=ends(d,l[2])
  const sub=l[7]?opn(l[7])+' · '+txt:txt
@@ -55,11 +55,11 @@ function trainRow(i,from=-1,to=-1){
  let desc=ends(d,seq),line=duration(t1-t0)
  if(from>=0&&to<0){
   const fin=from===seq.length-1
-  const txt=fin?'终到':from===0?'始发':'开往'
-  return row('t',i,trainLead(n),fin?'自 '+sname(seq[0]):'往 '+sname(seq.at(-1)),fin?'终到本站':(from===0?'本站始发':'来自 '+sname(seq[0])),`<div class="clockbox"><b>${time(t0)}</b><small>${fin?'到达':'开车'}</small></div>`,seq[a])
+  const rule=stopRule(d.t[i],from),arrive=fin||!!(d.t[i][5]?.[from]&1)
+  return row('t',i,trainLead(n),fin?'自 '+sname(seq[0]):'往 '+sname(seq.at(-1)),rule||(fin?'终到本站':(from===0?'本站始发':'来自 '+sname(seq[0]))),`<div class="clockbox"><b>${time(arrive?m[a*2]:t0)}</b><small>${arrive?'到达':'开车'}</small></div>`,seq[a])
  }
  const late=Math.floor(t1/1440)-Math.floor(t0/1440)
- return row('t',i,trainLead(n),sname(seq[a])+' → '+sname(seq[b]),time(t0)+' 开  ·  '+time(t1)+(late?' +'+late:'')+' 到',`<em>${esc(line)}</em>`,from<0?'':seq[a])
+ return row('t',i,trainLead(n),sname(seq[a])+' → '+sname(seq[b]),time(t0)+' 开  ·  '+time(t1)+(late?' +'+late:'')+' 到'+((d.t[i][5]?.[a]|d.t[i][5]?.[b])&4?' · 按需停靠':''),`<em>${esc(line)}</em>`,from<0?'':seq[a])
 }
 function entry({k,i}){
  return k==='u'?cityEntry(i):k==='w'?trackRow(i):k==='l'?lineRow(i):k==='s'?stationRow(i):k==='t'?trainRow(i):groupRow(k,i)
@@ -192,7 +192,7 @@ function favorites(){
 }
 function homeView(){
  const v=P.v,all=ofKind(d.l.map((_,i)=>i)),indices=P.type==null?d.priority:[...new Set(all.flatMap(i=>d.l[i][2]))]
- const intro=block(viewIcon(),title(meta.name,meta.meta),stats([['l','线路记录',d.l.length],['s',stopsLabel(),d.s.length],d.t.length?['t','车次记录',d.t.length]:['b','运营方',d.bs.length]]),favorites())
+ const intro=block(viewIcon(),title(meta.name,meta.meta),stats([['l','线路记录',d.l.length],['s',stopsLabel(),d.priority.length],d.t.length?['t','车次记录',d.t.length]:['b','运营方',d.bs.length]]),favorites())
  let body=''
  active={active:all,stations:indices}
  if(v==='h')body=historyView()
@@ -205,7 +205,7 @@ function homeView(){
  }else if(v==='t'){
   const terms=Array.from(new Set(d.t.map(t=>t[0].match(/^[A-Za-z]+/)?.[0]).filter(Boolean)))
   const ids=d.t.map((_,i)=>i).filter(i=>!P.prefix||d.t[i][0].startsWith(P.prefix))
-  body=aside(today(),'clock-3')+`<div class="pills filterset">${['',...terms].slice(0,22).map(t=>key('prefix',t,t||'全部','pill '+((P.prefix||'')===t?'ison':''))).join('')}</div>`+head('收录车次',ids.length,tile('pick','','查两站','arrow-left-right'))+feed(ids.map(i=>({k:'t',i})))
+  body=aside(today(),'clock-3')+(local()?aside('2026 年 11 月 25 日起，普速旅客列车使用 Z、N、V 字头。找不到旧车次时，可用站名查询。')+link('https://www.12306.cn/mormhweb/zxdt/202611/t20261105_46591.html?tab=t2','铁路 12306 公告'):'')+`<div class="pills filterset">${['',...terms].slice(0,22).map(t=>key('prefix',t,t||'全部','pill '+((P.prefix||'')===t?'ison':''))).join('')}</div>`+head('收录车次',ids.length,tile('pick','','查两站','arrow-left-right'))+feed(ids.map(i=>({k:'t',i})))
  }else if(v==='s'){
   const ids=d.priority.filter(i=>!P.service||d.byTrain[i].length)
   body=head('车站索引',ids.length,d.t.length?tile('service','',P.service?'全部站点':'有时刻记录','clock-3'):'')+feed(ids.map(i=>({k:'s',i})))
@@ -328,22 +328,26 @@ b+=groupTowns(ss)
 function notes(l){
  const kind=l[8]
  if(kind==='metro')return '城轨站序按公开数据编排。支线与换乘站请打开城市图查看。'
+ if(local()&&kind==='guide')return '按公开的线路资料补录站序，列车可能通过部分车站。'
+ if(local()&&kind==='gtfs')return '取自所列车次的停站样本，只展示这趟列车在所选路段的停站。'
+ if(local()&&l[11])return '按线路表排列，已对照补充资料更新站点。原表没有列出的里程标留空。'
  if(local())return '按线路表的站序排列，含线路所和非客运站。车次另列停站时刻。'
  return kind==='osm'?'按公开列车关系整理停站顺序，合并镜像站序。不同班次可能跳停，部分车站未标注。':kind==='track'?'这些车站由轨道邻近匹配，次序为图上推算，含非客运站。':kind==='trip'?'按旅程路径串联附近站点，作为地理参照，不能据此判断列车是否停靠。':kind==='focus'?'选取部分代表车站，线路示意省略了中间站。':kind==='guide'?'依据运营方公开资料编排车站顺序，部分服务跳停。':'依据时刻资料整理列车停站，班次可能有变化。'
 }
 const origin=(l)=>{
- if(local())return '国铁线路表'
+ if(local())return l[8]==='guide'?'线路资料':l[8]==='gtfs'?'列车停站选编':l[11]?'站序补录':'国铁线路表'
  return ({metro:'城轨图',osm:'OSM 列车关系',track:'沿线邻近',trip:'旅程沿线',focus:'代表车站',guide:'线路资料',gtfs:'时刻资料'})[l[8]]||'停站资料'
 }
-function chain(seq,clock,km,ink,tag){
+function chain(seq,clock,km,ink,tag,record){
  let s=`<div class="stationrail" style="--rail:${ink}">`
  seq.forEach((j,i)=>{
   const u=d.s[j],a=clock?.[2*i],b=clock?.[2*i+1],n=d.byLine[j].filter(k=>P.l!==k).length,other=d.byTrain[j].length
   const top=i===0,end=i===seq.length-1
   let hint=''
   if(clock?.length)hint=top?'始发':end?'终到':a===b?'停靠':'停 '+(b-a)+' 分'
-  else if(km?.length)hint=fmt(km[i])+' km'
+  else if(km?.length)hint=Number.isFinite(km[i])?fmt(km[i])+' km':'里程待核'
   else if(!local())hint=tag==='track'||tag==='trip'?'沿线':'第 '+(i+1)+' 站'
+  if(record&&stopRule(record,i))hint=stopRule(record,i)+' · '+hint
   const sub=[u[4],clock?.length?hint:other?other+' 车次':n?n+' 条关联线':u[1]||''].filter(Boolean).join(' · ')
   const clocked=clock?.length?`<i class="arrive">${top?'—':tick(a)}</i><b>${end?'—':tick(b)}</b>`:`<em>${esc(hint)}</em>`
   s+=`<div class="nstop${top?' first':''}${end?' last':''}" data-st="${i}"><button ${attr('jump',i)} aria-label="巡游至${esc(u[0])}" title="巡游至此站"><i>${pad(i+1)}</i></button><button ${attr('s',j)}><span><b>${esc(u[0])}</b><small>${esc(sub)}</small></span><span class="ntim">${clocked}</span>${icon('chevron-right',14)}</button></div>`
@@ -367,10 +371,11 @@ function journey(kind,i){
   else if(r[9])linked+=callout(worldHash('route',r[9]),'打开代表旅程','对比线路、速度与沿途景观','mountain','#23806b')
   if(r[7]&&d.ops.has(r[7]))linked+=callout(packURL(cc,'b',r[7]),codeName(r[7],cc),'同一运营方的其他线路','building-2','#7853ac')
   if(r[11]&&/^https:\/\//.test(r[11]))linked+=link(r[11],'查阅线路资料')
+  if(local()&&r[12]&&/^https:\/\//.test(r[12]))linked+=link(r[12],'补录站点资料')
  }
  const extras=`<div class="pills">${tile('play','','逐站巡游','circle-play','primary') }${!train&&d.t.length?tile('pairline',i,'查沿线两站','arrow-left-right'):''}${!train?tile('connectLine',i,'看线路关系','route'):''}${!train&&r[6]>=0?`<a href="${esc(worldHash('track',r[6]))}" class="pill">${icon('map',15)}看轨道</a>`:''}</div>`
  const caption=train?today()+'。时刻旁的 +1 指列车出发的次日。':notes(r)
- return start+block(intro,extras,aside(caption,train?'clock-3':'info'),head(train?'列车停站':'沿线站点',seq.length,train?'<small class="rrtimes">到达　　开车</small>':km?'<small>线路里程标</small>':''),chain(seq,clock,km,ink,r[8]),linked)
+ return start+block(intro,extras,aside(caption,train?'clock-3':'info'),head(train?'列车停站':'沿线站点',seq.length,train?'<small class="rrtimes">到达　　开车</small>':km?'<small>线路里程标</small>':''),chain(seq,clock,km,ink,r[8],train?r:null),linked)
 }
 function matchingFrom(j,raw){
  const term=simple(raw)
@@ -381,7 +386,8 @@ function matchingFrom(j,raw){
   const [n,s,m]=d.t[id]
   if(!term){ans.push([id,p,-1,m[p*2+1]%1440,0]);continue}
   if(simple(n).includes(term)&&/[a-z\d]/i.test(term)){ans.push([id,p,-1,m[p*2+1]%1440,0]);continue}
-  const dest=s.findIndex((k,u)=>u>p&&stopIds.has(k))
+  if(d.t[id][5]?.[p]&1)continue
+  const dest=s.findIndex((k,u)=>u>p&&stopIds.has(k)&&!(d.t[id][5]?.[u]&2))
   if(dest>p)ans.push([id,p,dest,m[p*2+1]%1440,m[dest*2]-m[p*2+1]])
  }
  return ans.sort((a,b)=>(sort==='duration'?a[4]-b[4]:0)||a[3]-b[3])
@@ -477,6 +483,368 @@ function help(){
  const texts=`<h3>${esc(meta.name)} · ${esc(d.date)}</h3><p>彩线由站点顺序连接。弯折和间距为阅读而简化，不代表轨道几何、实际距离或行车速度。列车图标以匀速跨站巡游，不等于实时位置。</p>${s1}<h3>资料与范围</h3><p>收录的线路、站点、班次可包括历史或季节性服务。各地公开资料详略不同，未列出不表示当地没有铁路。跨区线路可能同时出现在几个地区。站名、运营名称和译名可能存在异写。</p>${(d.links||[]).map(([n,u])=>`<p>${link(u,n)}</p>`).join('')}<p>${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')} · ODbL 1.0。使用自然地球 Natural Earth 的地区名称、LopoRail 与 RailGlobe 的开放资料。经整理、对齐与重绘。</p>${callout('./data-world.html','数据、许可和下载','完整来源与处理说明','database')}`
  dialog('关于这本分册','<div class="aboutnb">'+texts+'</div>')
 }
+// Boarding and alighting tested against the local edition.
+const timeExamples={
+ "CN": [
+  [
+   4224,
+   3088,
+   178,
+   1612
+  ],
+  [
+   744,
+   93,
+   24,
+   1545
+  ],
+  [
+   1904,
+   4803,
+   2953,
+   2957
+  ]
+ ],
+ "US": [
+  [
+   147,
+   154,
+   307,
+   63
+  ],
+  [
+   147,
+   150,
+   288,
+   46
+  ]
+ ],
+ "CA": [
+  [
+   0,
+   105,
+   77,
+   37
+  ],
+  [
+   0,
+   134,
+   72,
+   30
+  ]
+ ],
+ "DE": [
+  [
+   566,
+   646,
+   25109,
+   1566
+  ],
+  [
+   566,
+   61,
+   1656,
+   1510
+  ]
+ ],
+ "FR": [
+  [
+   140,
+   17,
+   212,
+   8835
+  ],
+  [
+   5,
+   7,
+   17,
+   8692
+  ]
+ ],
+ "ES": [
+  [
+   4,
+   16,
+   314,
+   369
+  ],
+  [
+   4,
+   10,
+   264,
+   517
+  ]
+ ],
+ "IN": [
+  [
+   799,
+   576,
+   235,
+   1018
+  ],
+  [
+   799,
+   479,
+   1633,
+   492
+  ]
+ ],
+ "PL": [
+  [
+   497,
+   511,
+   963,
+   6849
+  ],
+  [
+   497,
+   501,
+   912,
+   1153
+  ]
+ ],
+ "AU": [
+  [
+   17,
+   146,
+   1107,
+   1108
+  ],
+  [
+   7,
+   40,
+   1449,
+   1562
+  ]
+ ],
+ "IT": [
+  [
+   60,
+   350,
+   1155,
+   1156
+  ],
+  [
+   60,
+   0,
+   902,
+   936
+  ],
+  [
+   60,
+   188,
+   1311,
+   1319
+  ]
+ ],
+ "CZ": [
+  [
+   3,
+   1,
+   2755,
+   210
+  ],
+  [
+   3,
+   11,
+   2548,
+   798
+  ]
+ ],
+ "MY": [
+  [
+   24,
+   26,
+   21,
+   12
+  ],
+  [
+   24,
+   37,
+   21,
+   54
+  ],
+  [
+   24,
+   0,
+   77,
+   73
+  ]
+ ],
+ "NZ": [
+  [
+   13,
+   22,
+   0,
+   265
+  ],
+  [
+   33,
+   35,
+   290,
+   296
+  ]
+ ],
+ "FI": [
+  [
+   0,
+   58,
+   452,
+   978
+  ],
+  [
+   0,
+   123,
+   456,
+   463
+  ]
+ ],
+ "NO": [
+  [
+   15,
+   0,
+   3,
+   11
+  ],
+  [
+   15,
+   51,
+   155,
+   837
+  ],
+  [
+   0,
+   3,
+   0,
+   1222
+  ]
+ ],
+ "AT": [
+  [
+   19,
+   54,
+   3345,
+   342
+  ],
+  [
+   19,
+   93,
+   234,
+   382
+  ],
+  [
+   19,
+   37,
+   3420,
+   589
+  ]
+ ],
+ "NL": [
+  [
+   26,
+   0,
+   244,
+   5780
+  ],
+  [
+   26,
+   36,
+   1522,
+   5738
+  ],
+  [
+   26,
+   11,
+   248,
+   3915
+  ]
+ ]
+}
+
+// Show a pair of specific trains, preserving exact station IDs even for homonyms.
+function comparisonsAt(a,b){
+ if(linePick!=null||pairA&&a==null||pairB&&b==null)return ''
+ const routes=timeExamples[cc]||[]
+ const choices=routes.map(([x,y,i,j],idx)=>{
+  if(a!=null&&x!==a||b!=null&&y!==b)return ''
+  const matches=directSegments(d.t,d.byTrain,[x],[y])
+  const records=[i,j].map(n=>matches.find(r=>r[0]===n))
+  if(records.some(v=>!v))return ''
+  const hi=Math.max(1,...records.map(r=>r[4]))
+  const result=records.map(([p,q,r,m,t],z)=>`<div class="int-trip" style="--int-ink:${z?'#b94d22':'#146fa9'}">
+    <span>${esc(d.t[p][0])}</span><div><i style="width:${100*t/hi}%"></i></div>
+    <strong>${esc(duration(t))}</strong><small>中间 ${r-q-1} 站</small></div>`).join('')
+  return `<button class="int-card" ${attr('bookTrain',idx)}>
+   <span class="int-head"><b>${esc(sname(x))} <i>→</i> ${esc(sname(y))}</b>${icon('chevron-right',18)}</span>
+   ${result}</button>`
+ }).filter(Boolean).join('')
+ return choices?`<section class="int-cards"><header><b>选一段，对比两趟车</b><span>${esc(d.date)}</span></header>${choices}</section>`:''
+}
+function departurePlot(root,records,render){
+ if(records.length<2)return
+ // Values refer to records, not guaranteed frequencies on an arbitrary day.
+ const groups=Array.from({length:24},()=>[])
+ records.forEach(r=>groups[Math.floor(r[3]/60)].push(r))
+ const max=Math.max(...groups.map(r=>r.length))
+ let selected=-1
+ const parts=[[0,6],[6,9],[9,12],[12,15],[15,18],[18,21],[21,24]]
+ const pad=h=>String(h).padStart(2,'0')
+ const buttons=parts.map(([lo,hi],n)=>{
+  const count=groups.slice(lo,hi).reduce((a,b)=>a+b.length,0)
+  const bars=groups.slice(lo,hi).map((hits,i)=>`<i style="height:${hits.length?Math.max(9,Math.round(100*hits.length/max)):4}%" class="${hits.length?'':'int-no'}" title="${lo+i} 时 · ${hits.length} 条记录"></i>`).join('')
+  return `<button data-window="${n}" aria-label="${lo} 点至 ${hi} 点前，共 ${count} 条记录" aria-pressed="false" ${count?'':'disabled'}><span>${bars}</span><small>${pad(lo)}</small></button>`
+ }).join('')
+ const group=$('#atHours',root)
+ group.innerHTML=`<section class="int-hours"><header><b>出发时段</b><span role="status" id="int-status"></span><button data-window="-1" aria-pressed="true">全部</button></header>
+   <div class="int-bars">${buttons}</div><p>每根柱子代表一小时内的出发记录数，点选时段筛选下方列表。</p></section>`
+ const apply=n=>{
+  selected=selected===n?-1:n
+  const [x,y]=parts[selected]||[0,24]
+  const subset=selected===-1?records:records.filter(v=>x*60<=v[3]&&v[3]<y*60)
+  const label=selected===-1?'全天':pad(x)+':00 – '+pad(y)+':00'
+  $('#int-status',group).textContent=label+' · '+subset.length+' 条'
+  for(const el of group.querySelectorAll('[data-window]'))el.setAttribute('aria-pressed',String(+el.dataset.window===selected))
+  $('#caseRows',root).innerHTML=render(subset)
+ }
+ apply(-1)
+ group.onclick=e=>{
+  const btn=e.target.closest('[data-window]')
+  if(btn)apply(+btn.dataset.window)
+ }
+}
+
+function onePointChoices(a,b){
+ if(linePick!=null||a==null&&b==null||a!=null&&b!=null||pairA&&a==null||pairB&&b==null)return ''
+ const j=a??b,isFrom=a!=null
+ const freq=new Map()
+ for(const [id,index] of d.byTrain[j]){
+  const [,seq,time,,,mask]=d.t[id]
+  if(mask?.[index]&(isFrom?1:2))continue
+  const seen=new Set()
+  for(let n=index+(isFrom?1:-1);n>=0&&n<seq.length;n+=isFrom?1:-1){
+   const v=seq[n]
+   if(j===v||seen.has(v)||mask?.[n]&(isFrom?2:1))continue
+   seen.add(v)
+   const minutes=isFrom?time[n*2]-time[index*2+1]:time[index*2]-time[n*2+1]
+   if(minutes<0)continue
+   const prev=freq.get(v)||[v,0,Infinity]
+   prev[1]++;prev[2]=Math.min(prev[2],minutes)
+   freq.set(v,prev)
+  }
+ }
+ if(!freq.size)return aside(isFrom?'样本中没有从本站开出的记录，可以试试对调起终点。':'样本中没有到达本站的记录，可以试试对调起终点。')
+ const arr=[...freq.values()].sort((a,b)=>b[1]-a[1]||b[2]-a[2])
+ const pick=[]
+ for(const [lo,hi]of [[0,30],[30,60],[60,120],[120,240],[240,Infinity]]){
+  const row=arr.find(([,n,t])=>t>=lo&&t<hi)
+  if(row)pick.push(row)
+ }
+ if(pick.length<4)for(const row of arr)if(!pick.includes(row)){pick.push(row);if(pick.length===4)break}
+ const titleNow=(isFrom?'从本站直达':'直达本站')+' · '+freq.size+' 个站点'
+ return `<section class="int-dest"><b>${esc(titleNow)}</b><small>按样本最短用时选取</small><div>${pick.map(([id,num,t])=>`<button ${attr('suggest',id,isFrom?'1':'0')}><span>${esc(sname(id))}</span><em>${num} 条</em><strong>${esc(duration(t))}</strong>${icon('chevron-right',14)}</button>`).join('')}</div></section>`
+}
+
+
 let pairA='',pairB='',linePick=null,pairIds=[null,null],guideMemo=null
 const recordName=j=>[d.s[j][4],d.s[j][1],codeName(d.s[j][3],cc),d.byLine[j].length?routeName(d.l[d.byLine[j][0]]):''].filter(Boolean).join(' · ')
 function pairURL(a,b,view='routes',pairs=[]){
@@ -558,8 +926,8 @@ function calculatePair(init=[]){
   info.title=info.textContent
  }
  if(!pairA||!pairB){
-  const picks=local()&&(!pairA||a!=null&&sname(a)==='赣州西')?tile('ganzhouPair','','赣州西 → 深圳北','train-front'):''
-  out.innerHTML=aside('选择站名，查看同一车次的直达记录。时刻取自本册的资料快照。')+'<div class="pills">'+picks+bridge+'</div>'
+  const choices=comparisonsAt(a,b)
+  out.innerHTML=aside(today(),'clock-3')+choices+(choices?'':onePointChoices(a,b))+'<div class="pills">'+bridge+'</div>'
   return
  }
  if(a==null||b==null){
@@ -573,10 +941,21 @@ function calculatePair(init=[]){
  const r=directSegments(d.t,d.byTrain,[a],[b])
  r.sort((a,b)=>(sort==='duration'?a[4]-b[4]:0)||a[3]-b[3]||a[0]-b[0])
  const actions=`<div class="pills lc-tools">${r.length>1?tile('contrast','','对比停站','columns-2','primary'):''}${bridge}${tile('linktimes','','复制链接','share-2')}</div>`
- const list=()=>r.map(([i,t,b])=>trainRow(i,t,b)).join('')
- out.innerHTML=actions+'<div id="paircompare"></div>'+head('直达车次',r.length,r.length?tile('order','',sort==='duration'?'按时间排序':'按耗时排序','clock'):'')+aside(today())+(r.length?list():blank('这份时刻样本里没有两站间的直达记录。'))
+ const list=(rr=r)=>rr.map(([i,t,b])=>trainRow(i,t,b)).join('')
+ out.innerHTML=actions+'<div id="paircompare"></div>'+head('直达车次',r.length,r.length?tile('order','',sort==='duration'?'按时间排序':'按耗时排序','clock'):'')+aside(today())+(r.length?'<div id="atHours"></div><div id="caseRows">'+(r.length===1?list():'')+'</div>':blank('这份时刻样本里没有两站间的直达记录。'))
+ departurePlot(out,r,list)
  const share=$('[data-k="linktimes"]',out)
  let chosen=[],expanded=false
+ const order=$('[data-k="order"]',out)
+ if(order)order.onclick=e=>{
+  e.stopPropagation()
+  const win=$('.int-bars [aria-pressed="true"]',out)?.dataset.window
+  const ids=expanded?chosen.map(v=>r[v][0]):[]
+  sort=sort==='time'?'duration':'time'
+  calculatePair(ids)
+  if(win!=null)$('.int-bars [data-window="'+win+'"]',out)?.click()
+  $('[data-k="order"]',out)?.focus({preventScroll:true})
+ }
  share.onclick=()=>sharePair(share,pairURL(a,b,'times',expanded?chosen.map(v=>r[v][0]):[]))
  const toggle=$('[data-k="contrast"]',out)
  if(!toggle)return
@@ -599,7 +978,7 @@ function calculatePair(init=[]){
   }).join('')
   const tm=(m,t0)=>time(m)+(Math.floor(m/1440)>Math.floor(t0/1440)?' +'+(Math.floor(m/1440)-Math.floor(t0/1440)):'')
   const single=(rec,z)=>{
-   const stops=rec.via.map(({j,minute,depart})=>`<button class="lc-halt ${shared[1-z].has(j)?'both':''}" ${attr('s',j)}><b>${esc(sname(j))}</b> ${tm(minute,rec.t0)}${depart>minute?'<small>停 '+(depart-minute)+' 分</small>':''}</button>`).join('')
+   const stops=rec.via.map(({j,minute,depart,rule})=>`<button class="lc-halt ${shared[1-z].has(j)?'both':''}" ${attr('s',j)}><b>${esc(sname(j))}</b> ${tm(minute,rec.t0)}${rule?'<small>'+esc(rule)+'</small>':''}${depart>minute?'<small>停 '+(depart-minute)+' 分</small>':''}</button>`).join('')
    const dots=rec.via.map(t=>`<i title="${esc(sname(t.j))} · ${tm(t.minute,rec.t0)}" style="left:${(t.fraction*100).toFixed(4)}%"></i>`).join('')
    const bar=`<div class="lc-axis"><div style="width:${Math.max(.01,rec.duration/dur*100).toFixed(3)}%">${dots}</div></div>`
    const info=`<div class="lc-key"><b>${time(rec.t0)} 开</b><em>${duration(rec.duration)}</em><b>${tm(rec.t1,rec.t0)} 到</b></div>`
@@ -699,7 +1078,7 @@ function cleanState(q){
  for(const k of ['s','l','t']){
   const val=k==='t'&&d.no.has(simple(q[k]||''))&&/[a-z]/i.test(q[k])?d.no.get(simple(q[k])):q[k]
   if(!invalid(val)&&/^\d+$/.test(val)&&d[k][+val]){
-   p[k]=+val;p.v=k
+   p[k]=k==='s'?(d.aliasTo?.[+val]??+val):+val;p.v=k
    if((k==='t'||k==='l')&&!invalid(q.at)&&(k==='t'?d.t[p.t][1]:d.l[p.l][2]).includes(+q.at))p.at=+q.at
    return p
   }
@@ -779,7 +1158,7 @@ async function navigate(){
   else if(q.view==='routes'||q.view==='times'){
    const endpoints=readPair(new URLSearchParams(arg),d.s.length)
    if(endpoints){
-    const [a,b]=endpoints
+    const [a,b]=endpoints.map(x=>d.aliasTo?.[x]??x)
     if(q.view==='times'&&d.t.length)twoPoints(a,null,b,/^\d+-\d+$/.test(q.trains)?q.trains.split('-').map(Number):[])
     else compareRoutes(a,b)
    }
@@ -858,6 +1237,10 @@ if(k==='trend'){
  if(k==='todaysPair')return compareRoutes(...id.split(',').map(Number))
  if(k==='sort'){sort=sort==='time'?'duration':'time';updateBoard();return}
  if(k==='order'){sort=sort==='time'?'duration':'time';calculatePair();return}
+ if(k==='bookTrain'){
+  const [x,y,i,j]=timeExamples[cc][+id]
+  return twoPoints(x,null,y,[i,j])
+ }
  if(k==='ganzhouPair'){
   return twoPoints(d.s.findIndex(v=>v[0]==='赣州西'),null,d.s.findIndex(v=>v[0]==='深圳北'),['G269','G2723'].map(n=>d.t.findIndex(t=>t[0]===n)))
  }

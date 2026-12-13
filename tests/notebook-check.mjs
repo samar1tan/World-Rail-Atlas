@@ -21,7 +21,7 @@ for(const [cc,meta]of Object.entries(shelf)){
  for(const [i,l]of d.l.entries()){
   assert(l[0]&&l[1]>=0&&l[1]<=10&&l[2].length>1,cc+i)
   assert(l[2].every(j=>d.s[j]),cc+' line '+i)
-  if(l[3]?.length)assert(l[3].length===l[2].length&&l[3].every((k,j,a)=>Number.isFinite(k)&&(!j||k>=a[j-1])),l[0])
+  if(l[3]?.length)assert(l[3].length===l[2].length&&l[3].every(k=>Number.isFinite(k)||k===null&&cc==='CN'&&l[11])&&l[3].filter(k=>k!==null).every((k,j,a)=>Number.isFinite(k)&&(!j||k>=a[j-1])),l[0])
   if(l[6]>=0)assert(track[l[6]])
  }
  for(const [n,seq,t]of d.t){

@@ -24,8 +24,13 @@ const testPath=(v,name,key,scale=100000)=>{
 for(const p of bin)verify(docs.includes('./world/'+p),'not in data download list',p)
 assert(w.ns===stops.length&&town.length===w.nu&&all.length===strong.length)
 let hh=0,ns=0
-const order=stops.map(x=>x[1]).filter((z,i)=>!i||stops[i-1][1]!==z)
-verify(order.length===new Set(order).size,'stops not grouped')
+const counts=new Map()
+for(const [,code] of stops){
+ assert(w.co[code],code)
+ counts.set(code,(counts.get(code)||0)+1)
+}
+for(const [code,desc] of Object.entries(w.co))verify((counts.get(code)||0)===desc[7],'regional station count',code)
+assert.equal(stops.find(row=>row[0]==='Woodlands Train Checkpoint')?.[1],'SG')
 for(const [i,t]of all.entries()){
  verify(t.c.length&&t.c.every(k=>w.co[k]),'route geography',i)
  verify(typeof t.t==='string'&&typeof t.n==='string'&&typeof t.m==='string'&&typeof t.key==='string'&&/^[a-z0-9._-]+$/i.test(t.key)&&t.y>0&&t.k>=0&&t.k<7&&t.o,'route index',i)
