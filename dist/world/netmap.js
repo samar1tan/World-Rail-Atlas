@@ -1,3 +1,4 @@
+import {translate} from './language.js'
 const prepareBase=()=>{},drawTerrain=()=>[],markerAlong=()=>null
 import {$,$$,clamp,esc,icon,fmt,reduced} from './core.js'
 import {colors,tint,routeName,playColor,stationName,codeName} from './catalog.js'
@@ -284,7 +285,7 @@ export class Network {
    if(!inside(...p,bound)||p[0]<this.side-10)return
 
    if(this.unplaced?.has(i)&&(i===0||i===seq.length-1||!q[seq.slice(i+1).find(j=>q[j])]||!q[seq.slice(0,i).find(j=>q[j])]))return
-   const [x,y]=p,s=d.s[j],choose=v.pin===j||trip&&(i===0||i===seq.length-1),station=stationName(s)
+   const [x,y]=p,s=d.s[j],choose=v.pin===j||trip&&(i===0||i===seq.length-1),station=translate(stationName(s))
    const imp=rank<(phone?7:15)
    const high=choose||trip||rich||imp
    const r=choose?6.3:trip?4.3:high?3.4:1.75

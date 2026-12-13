@@ -1,3 +1,4 @@
+import {translate} from './language.js'
 import {icon} from '../icons.js'
 import {buildGraph,connections,stationSearch,examples} from './connections.js'
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -75,7 +76,7 @@ export function openLinks(g,a=null,b=null,preferred=null){
  const name=j=>esc(stations[j].name)
  const detail=j=>esc(stations[j].detail||'')
  const header=`<header class="ln-header"><div><small>${esc(label)}</small><h2 id="linktitle">两站之间</h2></div><button type="button" aria-label="关闭两站查询" data-lnk="close">${icon('x',21)}</button></header>`
- const field=i=>`<label class="ln-field" data-field="${i}"><span>${ring(i?'#d54b38':'#1571aa','')}${i?'终点':'起点'}</span><input id="link${i}" type="search" autocomplete="off" autocapitalize="off" enterkeyhint="search" spellcheck="false" maxlength="130" placeholder="站名或站号" value="${selected[i]!=null?name(selected[i]):''}" aria-label="${i?'终点站':'起点站'}"><small></small></label>`
+ const field=i=>`<label class="ln-field" data-field="${i}"><span>${ring(i?'#d54b38':'#1571aa','')}${i?'终点':'起点'}</span><input id="link${i}" type="search" autocomplete="off" autocapitalize="off" enterkeyhint="search" spellcheck="false" maxlength="130" placeholder="站名或站号" value="${selected[i]!=null?esc(translate(stations[selected[i]].name)):''}" aria-label="${i?'终点站':'起点站'}"><small></small></label>`
  dialog.innerHTML=header+`<div class="ln-body">${onTimes?linkTabs(false):''}<div class="ln-inputs">${field(0)}<button type="button" data-lnk="swap" aria-label="交换起点和终点">${icon('arrow-left-right',20)}</button>${field(1)}</div><div id="linkhits"></div><div id="linkout"></div></div>`
  document.body.append(dialog)
  const fields=[$('#link0'),$('#link1')],out=$('#linkout'),hits=$('#linkhits')
@@ -120,7 +121,7 @@ export function openLinks(g,a=null,b=null,preferred=null){
  }
  function putValue(i){
   const j=selected[i]
-  if(j!=null)fields[i].value=stations[j].name
+  if(j!=null)fields[i].value=translate(stations[j].name)
   fields[i].nextElementSibling.textContent=j==null?'':stations[j].detail
   fields[i].nextElementSibling.title=j==null?'':stations[j].detail
  }

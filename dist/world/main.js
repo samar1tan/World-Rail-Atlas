@@ -1,3 +1,4 @@
+import {ready} from './language.js'
 import {getBook,isBook,openVolume} from './gateway.js'
 import {loadTracks,prepareTracks,track,hub,inHub,warmStation} from './tracks.js'
 import {$,$$,A,S,DB,C,base,clamp,fmt,esc,icon,cn,opn,act,btn,link,japan,small,types,axes,palettes,normal,loadStops,loadCity,belongs,covers,initData,tripData,pull,urban,town,tr,tr2,local,visible,areaFor,inArea,selected,focusList,continent,cardName,inEra,mActive,mExists,areaList,toast,defer,idle,asynccatch,bnd,distance,length,mapOnly,color,stopsInCity} from './core.js'
@@ -536,7 +537,7 @@ function attach(){
 }
 async function start(){
  if(typeof oldJapanLink==='function'&&oldJapanLink())return
- const [,stats]=await Promise.all([initData(),pull('indicators')])
+ const [,stats]=await Promise.all([initData(),pull('indicators'),ready])
  DB.stats=stats
  validSave()
  Object.assign(A,{sync,position,timeChange,hint,mapClick:clickMap,blank:()=>{if(A.open)resizePanel(false);clearSelection();$('#layers').hidden=true}})

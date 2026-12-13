@@ -2,20 +2,25 @@
 
 English · [简体中文](README.zh-CN.md)　｜　[Open the atlas](https://samar1tan.github.io/World-Rail-Atlas/) · [Browse 40 railway guides](https://samar1tan.github.io/World-Rail-Atlas/network.html#books)
 
-[![World Rail Atlas with railway networks, land, water and terrain on six continents](docs/atlas-zh.png)](https://samar1tan.github.io/World-Rail-Atlas/)
+[![World Rail Atlas with railway networks, land, water and terrain on six continents](docs/atlas-en.png)](https://samar1tan.github.io/World-Rail-Atlas/)
 
 Explore six continents by rail, from a world map down to a single station. Follow a train across several operators, compare two stopping patterns or move the timeline to see how a line grew.
 
 [Tokyo's Ginza Line](https://samar1tan.github.io/World-Rail-Atlas/japan.html#r=2&p=13&line=410) | [The Ganzhou rail hub](https://samar1tan.github.io/World-Rail-Atlas/#hub=ganzhou)
 :--:|:--:
-![Ginza Line between Shibuya and Asakusa](docs/ginza-zh.png) | ![Six rail corridors serving the wider Ganzhou area](docs/ganzhou-zh.png)
+![Ginza Line between Shibuya and Asakusa](docs/ginza-en.png) | ![Six rail corridors serving the wider Ganzhou area](docs/ganzhou-en.png)
 
 [China Railway guide](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN) | [From East China to Jiangxi](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&g=江西)
 :--:|:--:
-![China Railway by line type, railway bureau or region](docs/china-zh.png) | ![Station shortcuts and railway lines in Jiangxi](docs/jiangxi-zh.png)
+![China Railway by line type, railway bureau or region](docs/china-en.png) | ![Station shortcuts and railway lines in Jiangxi](docs/jiangxi-en.png)
+
+The site follows your browser language. Choose **EN** or **中** in the header to switch between English and Simplified Chinese. Select **Browser default** to reset. The current map link stays intact. Some place names, operator names and primary sources retain their original spelling. English station labels may be transliterations.
+
+Try searching for `Ganzhou West`, `Ganzhouxi` or `赣州西` in the China guide. The station has two lines in this collection. **Nearby lines** also shows connections at other stations within 45 km.
 
 ## Try these journeys
 
+- Switch between [urban rail in Nanchang](https://samar1tan.github.io/World-Rail-Atlas/#city=nanchang) and [13 lines serving eight nearby stations](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&u=20&v=l). In 201 cities, a shortcut connects the urban rail map with a regional railway guide. A station nearby may require a separate journey.
 - Start on the [China Railway map](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN), select East China, then Jiangxi. At [Ganzhou West](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&s=4224), switch between the two lines serving the station and the [nearby network](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&s=4224&near=1). Nearby stations are not necessarily connected.
 - Follow three openings around Ganzhou in [1996](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&era=1996), [2019](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&era=2019) and [2021](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&era=2021). The timeline highlights today's corresponding route for each event. The [Changsha–Ganzhou project](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&era=plan) appears separately.
 
@@ -66,11 +71,12 @@ Run `npm test` on `main` with Node.js 18 or later. No dependency install is requ
 | [Connections](dist/world/connections.js) and [links](dist/world/links.js) | Station matching, route graphs and train comparisons |
 | [History](dist/world/milestones.js) | Dated entries and sources |
 | [Japan](dist/japan.html) | Regional exploration, operators, through services and plans |
+| [Language](dist/world/language.js), [interface](dist/world/english.js) and [names](dist/world/english-names.js) | Browser preference, translated labels and search aliases |
 | [Tests](tests/) | Data and interaction logic checks |
 
 ## Privacy and contributions
 
-Search runs in your browser. Bookmarks are stored locally. The app includes no tracking, advertising, account system or geolocation request. The geographic edition's optional street layer is off by default and requests map tiles for the visible area when enabled. Hosting providers may keep access logs.
+Search runs in your browser. Bookmarks and your language preference are stored locally. The app includes no tracking, advertising, account system or geolocation request. The geographic edition's optional street layer is off by default and requests map tiles for the visible area when enabled. Hosting providers may keep access logs.
 
 Corrections are welcome. Include a station or line, the effective date and a public source. Leave personal itineraries, tickets, private screenshots and account details out of public issues.
 
@@ -80,6 +86,7 @@ Original program code is available under the [MIT License](LICENSE). Data, fonts
 
 - © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The derived rail database is distributed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), including the downloadable data files.
 - [World Train Map](https://worldtrainmap.com/dataset/) provides train facts under CC BY 4.0 and tracks under ODbL 1.0. See the [source notice](dist/world/trains-license.txt).
+- English labels for Japanese stations use [Wikidata structured data](https://www.wikidata.org/wiki/Wikidata:Licensing) (CC0), local name variants and transliteration. Where possible we matched both name and position. For example, the two 木幡 stations in Uji are [Kowata on Keihan](https://www.keihan.co.jp/traffic/station/313/living.html) and [Kohata on JR West](https://eki.jr-odekake.net/top?id=0621611).
 - Japan's [MLIT N02 2025](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html) and [Chinese Railway GTFS by wensimehrp](https://github.com/wensimehrp/chinese-railway-gtfs) are used under CC BY 4.0. Changes include classification, translation, matching, merging and redrawing.
 - Historical graphics in the geographic edition derived from [MLIT N05](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N05-2025.html) are for [non-commercial use](https://nlftp.mlit.go.jp/ksj/other/agreement_02.html). The original N05 database is excluded.
 - The [data catalog](https://samar1tan.github.io/World-Rail-Atlas/data-world.html) lists timetable providers, dates, modifications and applicable terms including CC BY 4.0, CC0 and NLOD. See also [Indian data](dist/assets/indian-railway-license.txt), [Polish timetable credits](dist/assets/polish-rail-credits.txt) and [fonts and icons](dist/assets/licenses.txt).

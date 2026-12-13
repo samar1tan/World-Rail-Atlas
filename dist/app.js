@@ -1,3 +1,4 @@
+import {ready,englishName,translate,stationLabel,english} from './world/language.js'
 import {makeGuide,openLinks as japanOpen,closeLinks,readPair} from './world/links.js';
 import {chart,changes,changeRow,changesBody} from './years.js';
 import {pairPicker,metrics,paired} from './operators.js';
@@ -82,7 +83,7 @@ function row(l,what='line',extra=''){
 }
 function opRow(o){
  const c=OC[o.group];return `<button class="lineRow" ${act('op',o.id)} style="--lc:${c}"><span class="opIcon">${o.id<6?'JR':icon('building-2',19)}</span>
- <span><b>${o.n}</b><small>${o.ja}</small></span><span class="lineN">${o.ls.length} 条</span>${icon('chevron-right',15)}</button>`
+ <span><b>${o.n}</b><small lang="ja" translate="no">${o.ja}</small></span><span class="lineN">${o.ls.length} 条</span>${icon('chevron-right',15)}</button>`
 }
 function stationRow(t){
  return `<button class="lineRow" ${act('station',t.id)} style="--lc:#526678"><span class="opIcon">${icon('map-pin',19)}</span><span><b>${t.n}</b><small>${PN[t.p]} · ${t.city}</small></span><span class="lineN">${t.ls.length} 条</span>${icon('chevron-right',15)}</button>`
@@ -99,6 +100,7 @@ function regional(){
  return `<div class="localinfo">${p?'':lab(group.p.length===1?'地区':'都道府县',null)}
  ${p?'':`<div class="prefGrid">${ps.map(i=>chip(PN[i],'pref',i)).join('')}</div>`}
  ${interested?lab('东京地铁线路','东京 Metro 9 线 · 都营 4 线',textLink('metroToggle',metro?'显示全部':'只看地铁'))+interested:''}
+ ${metroReturn(p)}
  ${lab('代表线路',null,textLink('filters',icon('sliders-horizontal',14)+' 图层'))}
  <div class="rowlist">${top.map(l=>row(l)).join('')}</div></div>`
 }
@@ -112,7 +114,7 @@ function operator(){
  const vals=TYPES.map((n,j)=>[n,ls.filter(l=>l.t===j).length,j]).filter(x=>x[1]);
  const pref=Array.from(new Set(ls.flatMap(l=>[...l.p]))).sort((a,b)=>a-b);
  return `${topBar('运营公司',saveBtn('o',o.id)+btn('share','iconbtn','复制视图链接','share-2'))}
- <div class="operatorHeader" style="--lc:${color}"><div class="titlewrap"><span class="opIcon">${o.id<6?'JR':icon('building-2',23)}</span><div><h1>${o.n}</h1><small>${o.ja}</small></div></div><div class="chipset">${chip(o.group<6?'JR 客运公司':OT[o.group],'concept',1)}${chip(pref.length+' 个都道府县','opPref',o.id)}${chip('对比公司','pairPicker',o.id)}</div>
+ <div class="operatorHeader" style="--lc:${color}"><div class="titlewrap"><span class="opIcon">${o.id<6?'JR':icon('building-2',23)}</span><div><h1>${o.n}</h1><small lang="ja" translate="no">${o.ja}</small></div></div><div class="chipset">${chip(o.group<6?'JR 客运公司':OT[o.group],'concept',1)}${chip(pref.length+' 个都道府县','opPref',o.id)}${chip('对比公司','pairPicker',o.id)}</div>
  <div class="stackbar">${vals.map(([_,v,i])=>`<i style="width:${v/ls.length*100}%;background:${TC[i]}"></i>`).join('')}</div><div class="subtypes">${vals.map(([n,v,i])=>`<span><i style="background:${TC[i]}"></i>${n} ${v}</span>`).join('')}</div></div>
  <div class="scroll listScroll">${[103,105].includes(o.id)?`<p class="fine">${o.id===103?'旅客熟悉的 9 条地铁线路，丸之内线支线在数据中单独统计。':'包括 4 条都营地铁线、都电荒川线和日暮里·舍人线。'}</p>`:''}${lab('旗下线路',null,'<small>'+ls.length+' 条</small>')}<div class="rowlist">${ls.map(l=>row(l,'line',l.st[0].n+' — '+l.st[l.count-1].n)).join('')}</div></div>
  ${footer('切换运营公司','oplist','building-2')}`
@@ -132,7 +134,7 @@ function routeView(){
   </button>`
  }).join('');
  return `${topBar(st.op>=0?co.n:areaTitle(st),saveBtn('l',l.id)+btn('share','iconbtn','复制视图链接','share-2'))}
- <div class="routeHeader" style="--lc:${color}"><div class="titlewrap">${avatar(l)}<div><h1>${displayName(l)}</h1><small>${l.ja}</small></div></div>
+ <div class="routeHeader" style="--lc:${color}"><div class="titlewrap">${avatar(l)}<div><h1>${displayName(l)}</h1><small lang="ja" translate="no">${l.ja}</small></div></div>
  <div class="lineChips">${l.id>=606?chip(shortCo(l),'book',3):l.id===597?chip(shortCo(l),'book',1):chip(shortCo(l),'op',co.id)}${chip(typeDetail(l),'concept',0)}${l.st.length>1?chip('查两站关系','viaLine',l.id,'',icon('route',14)):''}</div>
  <div class="lineStats"><div><b>${early?4:l.st.length}</b> 站</div>
  ${l.parts&&l.id!==601?'':`<div title="${l.kmOfficial?'营业里程':'原始线形测算长度，含支线'}">${l.kmOfficial?'':'约 '}<b>${early?2.2:l.kmOfficial||l.km}</b> km</div>`}
@@ -158,7 +160,7 @@ function stopView(){
  const nearby=db.s.filter(t=>t.id!==z.id&&!z.walk.includes(t)&&dist(t.pos,z.pos)<.0075).sort((a,b)=>dist(a.pos,z.pos)-dist(b.pos,z.pos)).slice(0,4);
  const area=PN[z.p]+(z.city?' · '+z.city:'');
  const extra=nearby.length?`<div class="nearby"><small>图上邻近站 · 请核对换乘条件</small><div>${nearby.map(q=>chip(q.n,'station',q.id)).join('')}</div></div>`:'';
- const head=`<div class="stopHead"><div><small>${l?stationCode(l,idx)+'　':''}${area}</small><h2>${z.n}<small>${z.ja===z.n?'':z.ja}</small></h2></div>${saveBtn('s',z.id)}${l?close:btn('share','iconbtn','复制视图链接','share-2')}</div>`;
+ const head=`<div class="stopHead"><div><small>${l?stationCode(l,idx)+'　':''}${area}</small><h2>${z.n}<small lang="ja" translate="no">${z.ja===z.n?'':z.ja}</small></h2></div>${saveBtn('s',z.id)}${l?close:btn('share','iconbtn','复制视图链接','share-2')}</div>`;
  return `${!l?topBar('地图','', 'closeStop'):''}${head}<div class="scroll stopContent">
  ${l?`<div class="stopNav">${idx>(st.pastGinza?15:0)?chip(l.st[idx-1].n,'station',l.st[idx-1].id,'',icon('chevron-left',14)):'<span></span>'}
  <span style="color:${l.color}">${l.n}</span>${idx<l.st.length-1?chip(l.st[idx+1].n+icon('chevron-right',14),'station',l.st[idx+1].id):'<span></span>'}</div>`:''}
@@ -322,7 +324,7 @@ function shareState(){
  if(st.filters.length!==allSel(st.mode).length)q.set('show',st.filters.join(','));
  let hash=q.toString();
  history.replaceState(null,'',location.pathname+location.search+(hash?'#'+hash:''));
- document.title=(st.line>=0?db.l[st.line].n:st.station>=0?db.s[st.station].n:st.op>=0?db.o[st.op].n:st.r>=0?areaTitle(st):'日本铁道图鉴')+' · '+(st.line>=0||st.station>=0||st.r>=0||st.op>=0?'日本铁道图鉴':'Japan Rail Atlas')
+ document.title=(st.line>=0?displayName(db.l[st.line]):st.station>=0?db.s[st.station].n:st.op>=0?db.o[st.op].n:st.r>=0?areaTitle(st):'日本铁道图鉴')+' · '+(st.line>=0||st.station>=0||st.r>=0||st.op>=0?'日本铁道图鉴':'Japan Rail Atlas')
 }
 function Numeric(v){return typeof v==='boolean'?+v:v}
 function restore(){
@@ -365,7 +367,7 @@ function showRide(onMap=true){
   if(followed!==i||!onMap||sec(l)){
    q.setAttribute('aria-valuetext',z.n);$('#rideName').textContent=z.n;$('#rideName').title=z.n;
    const text=routeName(l,progress),stage=$('#rideStage');
-   if(stage.textContent!==text){stage.textContent=text;stage.title=text}
+   if(stage.textContent!==translate(text)){stage.textContent=translate(text);stage.title=translate(text)}
    if(sec(l))q.closest('.ride').style.setProperty('--lc',routeColor(l,progress))
   }
  }
@@ -400,7 +402,7 @@ function japanBetween(source=null,target=null,line=null){
   const byId=[]
   for(const t of catalogue)if(t.kind==='station')byId[t.id]=t.str.split(/\s+/)
   const stations=db.s.map(t=>({
-   name:t.n,aliases:[t.ja,...(byId[t.id]||[])],
+   name:t.n,aliases:[t.ja,t.sourceName||'',englishName(t.n),...(byId[t.id]||[])],
    detail:[PN[t.p],t.city,t.ls.slice(0,2).map(displayName).join(' / ')].filter(Boolean).join(' · ')
   }))
   const lines=db.l.map(l=>({
@@ -550,7 +552,7 @@ const aliases={0:'Hokkaido shinkansen',14:'Joetsu shinkansen',15:'Hokuriku shink
 const enStations='Shibuya Omotesando Gaienmae Aoyama-itchome Akasaka-mitsuke Tameike-sanno Toranomon Shimbashi Ginza Kyobashi Nihombashi Mitsukoshimae Kanda Suehirocho Ueno-hirokoji Ueno Inaricho Tawaramachi Asakusa'.split(' ');
 let catalogue=[];
 function indexData(){
- let add=(kind,id,n,terms,aliases='',weight=0)=>catalogue.push({kind,id,n,k:norm(n),terms:norm(terms+' '+aliases),str:terms+' '+aliases,weight});
+ let add=(kind,id,n,terms,aliases='',weight=0)=>catalogue.push({kind,id,n,k:norm(n),terms:norm(terms+' '+aliases+' '+englishName(n)),str:terms+' '+aliases,weight});
  R.forEach(g=>add('region',g.id,g.n,g.en,({1:'東北',2:'関東 关东圈 首都圈',4:'关西 関西 京阪神',7:'九州与冲绳'}[g.id]||''),3));
  PN.forEach((n,i)=>{if(i)add('pref',i,n,PJ[i],areaAliases[i]||'',5)});
  db.o.forEach(o=>add('op',o.id,o.n,o.ja,({103:'东京地下铁 东京地铁 東京メトロ Tokyo metro',105:'都营地铁 都营地下铁 Toei 都営 交通局',77:'大阪地铁 Osaka Metro 大阪地下铁',1:'JR East JR東日本',3:'JR West JR西日本',2:'JR Central JR东海',37:'京急 Keikyu',38:'京王 Keio',36:'京成 Keisei'})[o.id]||'',o.id<6?5:0));
@@ -560,7 +562,7 @@ function indexData(){
   l.st.forEach((s,i)=>{let v=stationCode(l,i);if(v)codes[s.id]=(codes[s.id]||'')+' '+v+(l.id===410?' '+enStations[i]:'')})
  });
  const cityEn={'东京':'Tokyo','京都':'Kyoto','大阪':'Osaka','新宿':'Shinjuku','横滨':'Yokohama','名古屋':'Nagoya','博多':'Hakata','札幌':'Sapporo','新大阪':'Shin Osaka','新横滨':'Shin Yokohama','池袋':'Ikebukuro','秋叶原':'Akihabara','那霸机场':'Naha','品川':'Shinagawa'};
- db.s.forEach(t=>add('station',t.id,t.n,t.ja+' '+(codes[t.id]||'')+' '+(cityEn[t.n]||''),t.n+'站 '+t.ja+'駅',Math.min(t.ls.length,6)));
+ db.s.forEach(t=>add('station',t.id,t.n,(t.sourceName||'')+' '+t.ja+' '+(codes[t.id]||'')+' '+(cityEn[t.sourceName||t.n]||''),t.n+'站 '+(t.sourceName||'')+'站 '+t.ja+'駅',Math.min(t.ls.length,6)));
  changes.forEach(p=>add('change',p.id,p.n,p.keywords+' 2026 动态 '+p.type));
  plans.forEach(p=>add('plan',p.id,p.n,p.a+' '+p.b+' '+p.op+' 规划',p.id===1?'磁浮 中央新幹線 リニア Chuo Maglev':''))
 }
@@ -747,7 +749,9 @@ function bind(){
  mobileSetup()
 }
 async function init(){
- head();try{await initDB()}catch{await new Promise(r=>setTimeout(r,480));await initDB()}restore();saved=saved.filter(k=>/^[lso]\d+$/.test(k)&&db[k[0]]?.[Number(k.slice(1))]);indexData();renderSide();renderDock();miniMap();
+ head();try{await initDB()}catch{await new Promise(r=>setTimeout(r,480));await initDB()}await ready;
+ if(english)for(const s of db.s){s.sourceName=s.n;s.n=stationLabel(s.id,s.n)}
+ restore();saved=saved.filter(k=>/^[lso]\d+$/.test(k)&&db[k[0]]?.[Number(k.slice(1))]);indexData();renderSide();renderDock();miniMap();
  map=new RailMap(st,doIt);map.post=()=>{if(following)follow(map,progress,true)};bind();map.render();const args=new URLSearchParams(location.hash.slice(1));shareState();restorePair(args);
  $('#load').remove();
 }
@@ -755,3 +759,8 @@ init().catch(e=>{console.error(e);$('#load').innerHTML='<b>地图加载未完成
 
 
 document.addEventListener('click',e=>{if(e.target.id==='retryjp')location.reload()})
+
+function metroReturn(p){
+ const v={13:['tokyo','查看东京城轨图'],27:['osaka','查看大阪城轨图'],23:['nagoya','查看名古屋城轨图']}[p]
+ return v?`<a class="metroReturn" href="./#city=${v[0]}">${icon('map',16)}<span>${v[1]}</span>${icon('chevron-right',15)}</a>`:''
+}

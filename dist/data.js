@@ -1,3 +1,4 @@
+import {english} from './world/language.js'
 export const $=selector=>document.querySelector(selector);
 export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const fmt=n=>n.toLocaleString('en-US');
@@ -147,7 +148,7 @@ export const stationCode=(l,i)=>{const x=l.id;
 export const badge=(l,i=0)=>l.code||['新','JR','私','地','电','轨'][l.t];
 export const typeDetail=l=>l.parts?'运行路径':l.t===5?({13:'缆索铁路',14:'悬挂式单轨',15:'跨座式单轨',16:'导向轨道',22:'悬挂式单轨',23:'跨座式单轨',24:'导向交通',25:'磁悬浮'})[l.v]||TYPES[l.t]:TYPES[l.t];
 export const shortCo=l=>l.id===597?'JR东日本 · JR西日本':l.id===606?'东武等 4 家':l.id===607?'西武等 4 家':l.co.n;
-export const displayName=l=>l.id===15?l.n+'（东段）':l.id===96?l.n+'（西段）':l.id===41?l.n+'（登记段）':l.n;
+export const displayName=l=>english&&l.id===477?'Yamate Line':l.id===15?l.n+'（东段）':l.id===96?l.n+'（西段）':l.id===41?l.n+'（登记段）':l.n;
 export const prefList=st=>st.p?[st.p]:st.r>=0?R[st.r].p:null;
 export const areaTitle=st=>st.p?PN[st.p]:st.r>=0?R[st.r].n+(st.r===7?'与冲绳':st.r===2?'地区':''):'日本全境';
 export const viewLines=(state,filtered=false)=>{

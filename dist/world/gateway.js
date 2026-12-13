@@ -1,3 +1,4 @@
+import {translate,englishName,english,stationLabel} from './language.js'
 import {act,DB,S,icon,fmt,esc,normal,pull} from './core.js'
 import {shelf,simple,dataFor,fullURL,searchBook,ends,routeName,stationName,className,codeName,time,colors,playColor} from './catalog.js'
 const extra=(k,t)=>k==='CN'?'中国铁路':shelf[k]?.name
@@ -13,7 +14,7 @@ export async function getBook(c){
 export function requestBook(s){
  const focus=s.code||S.c
  const jobs=[...new Set(['CN',focus].filter(k=>isBook(k)&&!activeBooks.has(k)&&(!s.code||k===s.code)))].map(getBook)
- if(!DB.bookall&&(!s.code||s.code==='JP'))jobs.push(pull('bookall').then(a=>{DB.bookall=a}))
+ if(!DB.bookall&&(!s.code||s.code==='JP'))jobs.push(pull('bookall').then(a=>{if(english)for(const row of a){if(row[0]!=='JP')continue;if(row[1]==='s')row[3]=stationLabel(row[2],row[3]);else if(row[2]===477)row[3]='Yamate Line';row[7]=normal(englishName(row[3])||row[3])}DB.bookall=a}))
  if(!DB.volnames&&!s.code&&available.length>2)jobs.push(pull('booksearch').then(a=>{DB.volnames=a.map(([c,k,i,n,alt,type])=>[c,i,n,type,normal(n),normal(alt)])}))
  return jobs
 }
@@ -76,7 +77,7 @@ export function volumeMatches(list,s,q){
  if(!q)return
  for(const c of available){
   const a=shelf[c],n=normal(a.name)
-  if(n.includes(q)||q===normal(a.code)||q===normal(a.n)||c==='CN'&&['国铁','中国国铁','中国铁路','中铁','车次','cr','铁路局'].includes(q)){
+  if(n.includes(q)||english&&normal(translate(a.name)+' '+translate(a.n)).includes(q)||q===normal(a.code)||q===normal(a.n)||c==='CN'&&['国铁','中国国铁','中国铁路','中铁','车次','cr','铁路局'].includes(q)){
    list.push({score:q===n||q===normal(a.code)?-7:2,html:()=>entryBanner(c)})
   }
  }
@@ -84,14 +85,14 @@ export function volumeMatches(list,s,q){
  const term=simple(q)
  if(DB.bookall&&term.length>=2&&(!s.code||s.code==='JP')){
   let budget=dedicated?240:32,exactBudget=dedicated?120:30
-  for(const [c,k,i,n,detail,m,a] of DB.bookall){
+  for(const [c,k,i,n,detail,m,a,e=''] of DB.bookall){
    if(c===focus&&c!=='JP'||s.code&&s.code!==c)continue
-   const exact=m===term||a===term
+   const exact=m===term||a===term||e===term
    if(exact){
     if(exactBudget<=0)continue
     exactBudget--
    }else{
-    if(!budget||!m.startsWith(term)&&!a.startsWith(term)&&!(term.length>=3&&(m.includes(term)||a.includes(term))))continue
+    if(!budget||!m.startsWith(term)&&!a.startsWith(term)&&!e.startsWith(term)&&!(term.length>=3&&(m.includes(term)||a.includes(term)||e.includes(term))))continue
     budget--
    }
    const ic=k==='l'?'route':k==='s'?'map-pin':'clock-3'

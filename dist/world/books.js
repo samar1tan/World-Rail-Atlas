@@ -1,3 +1,4 @@
+import {translate} from './language.js'
 import {$,$$,link,icon,fmt,esc,pull} from './core.js'
 import {shelf,fullURL,simple} from './catalog.js'
 import {railCar} from './art.js'
@@ -39,7 +40,7 @@ export function openShelf(dialog,cc,pop,go){
    let n=0
    for(const a of $$('[data-section]',el)){
     const k=a.dataset.section,r=shelf[k]
-    a.hidden=!(current==='all'||(current==='time'?r.t>0:String(r.c)===current))||![k,r.code,r.name,r.meta,groups[r.c],r.t?'时刻表':''].some(t=>simple(t).includes(query))
+    a.hidden=!(current==='all'||(current==='time'?r.t>0:String(r.c)===current))||![k,r.code,r.name,r.meta,groups[r.c],r.t?'时刻表':''].some(t=>simple(t).includes(query)||simple(translate(t)).includes(query))
     if(!a.hidden)n++
    }
    hit+=n

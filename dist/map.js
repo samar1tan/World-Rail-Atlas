@@ -1,3 +1,4 @@
+import {translate,english} from './world/language.js'
 import {$,db,PN,R,TC,OC,point,clamp,boxPoints,decode,inside,overlap,regionOf,bounds,dist,fetchData,viewLines,prefList,strank,stationCode,plans,displayName,esc,activeYear,shortCo,isMetro} from './data.js';
 import {icon} from './icons.js';
 import {changes,updateGeometry} from './years.js';
@@ -447,6 +448,7 @@ export class RailMap{
   g.restore()
  }
  place(text,x,y,sz,clr,primary=0,must=false,gap=9){
+  text=translate(text);
   const g=this.g;g.font=`${must?750:630} ${sz}px ${font}`;
   const w=g.measureText(text).width,h=sz+4;
   const coords=[[x+gap+w/2,y],[x-gap-w/2,y],[x,y-gap-h/2],[x,y+gap+h/2],[x+w/2+5,y-gap-h*.43],[x-w/2-5,y+gap+h*.43],[x+w/2+5,y+gap+h*.43],[x-w/2-5,y-gap-h*.43]];
@@ -504,6 +506,12 @@ export class RailMap{
     if(!all&&reg===4){[dx,dy]=({27:[-10,2],28:[-14,-10],29:[23,14],24:[24,0],25:[22,-8],26:[-6,-3],30:[-4,13]})[id]||[0,0]}
     if(x<lx-25||y<ty-14||x>lx+w+28||y>ty+h+30)continue;
     let bw=sm?Math.ceil(name.length*13.8+32):Math.ceil(name.length*16.5+46),bh=sm?32:39;
+    if(english){
+     const ctx=this.g;
+     ctx.save();ctx.font='700 '+(sm?'13':'16')+'px Inter,sans-serif';
+     bw=Math.ceil(ctx.measureText(translate(name)).width)+(sm?39:54);
+     ctx.restore();
+    }
     if(sm&&all&&id===0&&this.h<740)dx=-76;
     if(sm&&all&&id===5)dx=-12;
     if(!all&&reg===1){[dx,dy]=({3:[21,0],4:[21,3],5:[-16,-3],6:[-22,4],7:[6,10]})[id]||[0,0]}

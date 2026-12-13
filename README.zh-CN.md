@@ -16,8 +16,13 @@
 :--:|:--:
 ![中国铁路全国图，可以切换线路类型、铁路局或地区](docs/china-zh.png) | ![江西的车站速览和关联线路](docs/jiangxi-zh.png)
 
+网站默认跟随浏览器，中文环境使用简体中文，其他环境使用英文。点击页眉的 **中** 或 **EN** 可以手动切换，选择「跟随浏览器」可恢复默认设置。切换时保留当前页面链接。部分地名、运营方和资料保留原文，英文站名可能采用音译。
+
+在中国铁路分册里，输入 `赣州西`、`Ganzhouxi` 或 `Ganzhou West` 都能找到同一站。「本站线路」只显示本站关联的两条线路，「周边路网」还会显示 45 公里内其他车站的关联线路。
+
 ## 试试这几条路线
 
+- 从[南昌城轨图](https://samar1tan.github.io/World-Rail-Atlas/#city=nanchang)进入[周边铁路](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&u=20&v=l)，查看 8 座车站关联的 13 条铁路线路。201 座城市的城轨图和铁路分册可以互相跳转。相邻车站不一定能站内换乘。
 - 在[国铁全国图](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN)选择华东、江西，再打开[赣州西](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&s=4224)。切换到[周边路网](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&s=4224&near=1)，对照附近各站分别接入哪些线路。位置相近不代表可以换乘。
 - 沿年表回看[1996 年京九铁路](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&era=1996)、[2019 年昌赣高铁](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&era=2019)和[2021 年赣深高铁](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&era=2021)。每个开通事件用现有线形示意。[长赣高铁](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&era=plan)另列为在建项目。
 
@@ -83,9 +88,10 @@ npm test
 | `dist/world/milestones.js` | 分册铁路史选录、资料出处和现代站序对照 |
 | `dist/japan.html`、`dist/data/` | 日本篇、线路和运营公司、历史对照与规划 |
 | [数据来源与下载](dist/data-world.html) | 来源、处理方式、许可、字段说明和完整数据分片 |
+| [语言设置](dist/world/language.js)、[界面译文](dist/world/english.js)、[名称对照](dist/world/english-names.js) | 浏览器语言、显示名称和搜索别名 |
 | [测试](tests/) | 不依赖第三方测试框架的数据检查 |
 
-页面从本站读取数据，搜索词在浏览器内处理，收藏使用浏览器本地存储。项目代码不接入广告、第三方分析、账号或定位服务。托管平台可能依照自身规则处理访问日志。地理版有可选的在线街道图层，默认关闭。开启后会向地图服务商请求当前区域的图块。请勿在公开反馈中提供个人行程、车票、证件、登录信息或未脱敏的截图。
+页面从本站读取数据，搜索词在浏览器内处理，收藏和语言选择使用浏览器本地存储。项目代码不接入广告、第三方分析、账号或定位服务。托管平台可能依照自身规则处理访问日志。地理版有可选的在线街道图层，默认关闭。开启后会向地图服务商请求当前区域的图块。请勿在公开反馈中提供个人行程、车票、证件、登录信息或未脱敏的截图。
 
 ## 许可
 
@@ -93,6 +99,7 @@ npm test
 
 - © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。铁路衍生数据库采用 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)，完整分片随仓库提供。
 - [World Train Map](https://worldtrainmap.com/dataset/) 的列车事实资料采用 CC BY 4.0，轨迹采用 ODbL 1.0。详见[原始许可](dist/world/trains-license.txt)。
+- 日本车站的英文名参考 [Wikidata 结构化数据](https://www.wikidata.org/wiki/Wikidata:Licensing)（CC0）、既有别名和音译。尽可能同时核对名称和位置。例如宇治市两座「木幡」站，分别是[京阪宇治线的 Kowata](https://www.keihan.co.jp/traffic/station/313/living.html) 和 [JR 奈良线的 Kohata](https://eki.jr-odekake.net/top?id=0621611)。
 - 日本国土交通省[国土数值信息 N02 2025](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html) 和 [wensimehrp 中国铁路 GTFS](https://github.com/wensimehrp/chinese-railway-gtfs) 按 CC BY 4.0 使用。图鉴进行了分类、合并、翻译、匹配和重绘。
 - 部分地理版日本历史图层由国土交通省 [N05 2025](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N05-2025.html) 分析绘制，限[非商业用途](https://nlftp.mlit.go.jp/ksj/other/agreement_02.html)。仓库不含该原始数据库。
 - 部分时刻使用 NLOD、CC BY 4.0 和 CC0 1.0。其余地区时刻、城轨、统计和高程资料逐项列于[数据说明](dist/data-world.html)。另见[印度资料许可](dist/assets/indian-railway-license.txt)、[波兰时刻署名](dist/assets/polish-rail-credits.txt)和[字体及图标许可](dist/assets/licenses.txt)。

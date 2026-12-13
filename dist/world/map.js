@@ -1,3 +1,4 @@
+import {translate,english} from './language.js'
 import {track,hub,span,drawTracks,drawStationLines} from './tracks.js'
 import {$,$$,A,S,DB,C,types,esc,small,reduced,clamp,fmt,cn,belongs,covers,act,opn,continent,icon,btn,decode,bnd,length,distance,intersect,inBox,visible,color,selected,tr,tr2,town,urban,local,inEra,mActive,loadStops,areaList,pull,around,defer,asynccatch} from './core.js'
 import {plans,events} from './content.js'
@@ -322,7 +323,7 @@ export class Atlas{
  }
  label(text,p,opt={}){
   if(!this.valid(p,0)||!text)return false
-  const c=this.ctx,sz=opt.size||13;let txt=text
+  const c=this.ctx,sz=opt.size||13;let txt=translate(text)
   c.font=em(sz,opt.bold||620)
   let w=c.measureText(txt).width
   if(w>(small()?130:205)&&!opt.force)return false
@@ -545,12 +546,28 @@ export class Atlas{
   }
   if(key!=='all')return
   const c=this.ctx,mb=small()
+  const pinBoxes=[]
   for(const [i,el] of [...holder.children].entries()){
    const p=this.project(...C[i][3]),q=this.project(...C[i][4]),f=this.framebox
    if(!this.valid(q,45)||!this.valid(p)||this.orbit){el.hidden=true;continue}
    el.hidden=false
-   const x=clamp(q[0],f.l+el.offsetWidth/2-6,f.r-el.offsetWidth/2+7)
-   const y=clamp(q[1]+(mb?(i<3?-19:18):0),f.top+16,f.top+f.h-14)
+   let x=clamp(q[0],f.l+el.offsetWidth/2-6,f.r-el.offsetWidth/2+7)
+   let y=clamp(q[1]+(mb?(i<3?-19:18):0),f.top+16,f.top+f.h-14)
+   if(english||mb){
+    const w=el.offsetWidth/2+4,h=el.offsetHeight/2+3
+    const l=mb?w:this.framebox.l+w-12,r=this.width-w
+    x=clamp(x,l,r)
+    // Move a label only if its rendered words would cover another region.
+    const blocked=(u,v)=>pinBoxes.some(([a,b,c,d])=>Math.abs(u-a)<w+c&&Math.abs(v-b)<h+d)
+    if(blocked(x,y)){
+     const opts=[[0,-h*2],[0,h*2],[-w,0],[w,0],[0,-h*4],[0,h*4]]
+     for(const [dx,dy] of opts){
+      const u=clamp(x+dx,l,r),v=y+dy
+      if(v>h+40&&v<this.height-h-38&&!blocked(u,v)){x=u;y=v;break}
+     }
+    }
+    pinBoxes.push([x,y,w,h])
+   }
    el.style.transform=`translate3d(${Math.round(x)}px,${Math.round(y)}px,0) translate(-50%,-50%)`
    const line=()=>{c.beginPath();c.moveTo(x,y);c.lineTo(x,p[1]*.54+y*.46);c.lineTo(p[0],p[1]);c.stroke()}
    c.lineWidth=3.8;c.strokeStyle='#ffffffdc';line()
