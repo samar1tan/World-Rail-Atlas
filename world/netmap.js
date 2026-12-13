@@ -134,6 +134,7 @@ export class Network {
  }
  focus(i){if(this.chosen?.[i])this.focusPoint(this.chosen[i],Math.max(this.base*1.4,this.k))}
  lineColor(i){
+  if(this.v.mix)return this.v.mix.colors[this.v.mix.line[i]]
   const l=this.d.l[i],b=l[7]||this.d.s[l[2][0]]?.[3],r=this.d.s[l[2][0]]?.[4]
   if(this.coloring==='op')return b?tint[this.opids.get(b)%tint.length]||'#7587a0':'#99a6b1'
   if(this.coloring==='reg')return r?tint[this.rgids.get(r)%tint.length]:'#99a6b1'
@@ -201,7 +202,8 @@ export class Network {
     const u=this.coloring==='reg'?this.rgids.get(s[4]):this.opids.get(s[3])
     line=tint[u%tint.length]||line
    }
-   if(!trip&&!high&&grp.some(z=>Math.abs(z[0]-x)<(phone?11:13)&&Math.abs(z[1]-y)<(phone?11:13)))return
+   if(!trip&&v.mix)line=v.mix.colors[v.mix.station[j]]
+  if(!trip&&!high&&grp.some(z=>Math.abs(z[0]-x)<(phone?11:13)&&Math.abs(z[1]-y)<(phone?11:13)))return
    if(!trip)grp.push(p)
    if(!high&&grp.length>(phone?76:180)&&!rich)return
    if(choose)disc(g,x,y,r+7,line+'23')
@@ -242,7 +244,8 @@ export class Network {
   }else{
    let rank=0
    if(v.pin!=null&&q[v.pin])enqueue(v.pin,this.xy(q[v.pin]),-1,-1)
-   for(const j of d.priority)if(j!==v.pin&&q[j]&&this.pins.has(j)){
+   const order=v.mix&&!v.mix.localGroup?[...d.priority.filter(j=>v.mix.station[j]===3),...d.priority.filter(j=>v.mix.station[j]!==3)]:d.priority
+  for(const j of order)if(j!==v.pin&&q[j]&&this.pins.has(j)){
     const p=this.xy(q[j]);if(inside(...p,bound))enqueue(j,p,-1,rank++)
    }
   }
