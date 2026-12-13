@@ -1,3 +1,4 @@
+import {ready,englishName} from './language.js'
 import {normal,fmt,esc,icon,opn,pull} from './core.js'
 import {shelf} from './shelf.js'
 export {shelf}
@@ -21,8 +22,14 @@ export const day=n=>n>=1440?'+'+Math.floor(n/1440):''
 export const duration=n=>n>=60?Math.floor(n/60)+' 小时'+(n%60?' '+n%60+' 分':''):n+' 分'
 export function dataFor(cc){
  if(!shelf[cc]?.pack)throw Error('unknown chapter')
- if(!lookup.has(cc))lookup.set(cc,pull(shelf[cc].pack).then(data=>prepare(cc,data)).catch(e=>{lookup.delete(cc);throw e}))
+ if(!lookup.has(cc))lookup.set(cc,Promise.all([pull(shelf[cc].pack),ready]).then(([data])=>prepare(cc,data)).catch(e=>{lookup.delete(cc);throw e}))
  return lookup.get(cc)
+}
+// Keep common directional aliases searchable even before the English display names load.
+const stationAlias=([name,code,pinyin])=>{
+ if(!pinyin||name.length<3)return ''
+ const suffix=({'东':['dong','East'],'西':['xi','West'],'南':['nan','South'],'北':['bei','North']})[name.at(-1)]
+ return suffix&&pinyin.toLowerCase().endsWith(suffix[0])?pinyin.slice(0,-suffix[0].length)+suffix[1]:''
 }
 export function prepare(cc,data){
  const s=data.s.map((st,i)=>{
@@ -34,7 +41,7 @@ export function prepare(cc,data){
  }),l=data.l,t=data.t||[],cn=cc==='CN'
  const byTrack=s.map(()=>[]),byLine=s.map(()=>[]),byTrain=s.map(()=>[]),stationMap=new Map(),reg=new Map(),comp=new Map(),regions=new Map(),ops=new Map(),types=new Map(),no=new Map(),link=new Map()
  const si=s.map((u,i)=>{
-  const a=[simple(u[0]),simple(u[1]),simple(u[2]),simple(data.s[i][0])]
+  const a=[simple(u[0]),simple(u[1]),simple(u[2]),simple(data.s[i][0]),simple(englishName(u[0])||cn&&stationAlias(u)||'')]
   if(data.aliasTo?.[i]!=null)return a
   app(reg,u[4],i);app(comp,u[3],i)
   if(u[7]>=0)stationMap.set(u[7],i)
@@ -54,7 +61,7 @@ export function prepare(cc,data){
   if(!types.has(row[1]))types.set(row[1],[])
   types.get(row[1]).push(i)
   const n=simple(routeName(row)),k=simple(row[0])
-  return [n,k,simple([row[5],row[10]].join(' ')),strip(n)+' '+strip(k)]
+  return [n,k,simple([row[5],row[10]].join(' ')),strip(n)+' '+strip(k)+' '+simple(englishName(routeName(row)))+' '+simple(englishName(row[0]))]
  })
  const ti=t.map(([key,seq,m],i)=>{
   seq.forEach((j,p)=>byTrain[j].push([i,p]))
@@ -93,9 +100,9 @@ export function searchBook(d,raw,scope=''){
  }
  if(!scope||scope==='s'||scope==='l'||scope==='t'){
   for(const j of d.priority){
-   const [n,c,a,o]=d.si[j]
-   const exact=q===n||q===o||q===a||d.cn&&d.s[j][2].split(' ').some(v=>v&&simple(v)===q)||c===q||q.length===3&&d.s[j][1].toLowerCase().split('.').includes(q)
-   const score=exact?-5:n.startsWith(q)||a.startsWith(q)||n===query?3:n.includes(q)||a.includes(q)||c.includes(q)&&len>1?14:100
+   const [n,c,a,o,e]=d.si[j]
+   const exact=q===e||q===n||q===o||q===a||d.cn&&d.s[j][2].split(' ').some(v=>v&&simple(v)===q)||c===q||q.length===3&&d.s[j][1].toLowerCase().split('.').includes(q)
+   const score=exact?-5:n.startsWith(q)||a.startsWith(q)||e.startsWith(q)||o.startsWith(q)||n===query?3:n.includes(q)||a.includes(q)||e.includes(q)||o.includes(q)||c.includes(q)&&len>1?14:100
    if(score===100)continue
    if(!scope||scope==='s')put('s',j,score)
    if((!scope||scope==='l')&&(exact||len>1&&score<=3))for(const i of d.byLine[j])via.set(i,Math.min(via.get(i)??30,exact?4:9))
@@ -112,7 +119,7 @@ export function searchBook(d,raw,scope=''){
  }
  if(!scope||scope==='w')d.wi.forEach((name,i)=>{if(name.includes(q)||strip(name)===strip(q))put('w',i,strip(name)===strip(q)?1:17)})
  if(!scope||scope==='u')for(const [i,town]of(d.cities||[]).entries()){if(simple(town[0]+' '+town[2]).includes(q)||simple(town[0])===query)put('u',i,simple(town[0])===query?-2:9)}
- if(!scope||scope==='g')for(const g of d.gs)if(query&&simple(g).includes(query))put('g',g,g===raw||simple(g)===query?0:8)
- if(!scope||scope==='b')for(const b of d.bs)if(simple(codeName(b,d.cc)+b).includes(q)||q===simple(b+'铁路局'))put('b',b,simple(codeName(b,d.cc))===q||q===simple(b+'铁路局')?-12:simple(b)===q?1:8)
+ if(!scope||scope==='g')for(const g of d.gs)if(query&&(simple(g).includes(query)||simple(englishName(g)).includes(query)))put('g',g,g===raw||simple(g)===query||simple(englishName(g))===query?0:8)
+ if(!scope||scope==='b')for(const b of d.bs)if(simple(codeName(b,d.cc)+b+englishName(codeName(b,d.cc))+englishName(b)).includes(q)||q===simple(b+'铁路局'))put('b',b,simple(codeName(b,d.cc))===q||simple(englishName(codeName(b,d.cc)))===q||q===simple(b+'铁路局')?-12:simple(b)===q?1:8)
  return pattern.sort((a,b)=>a.score-b.score)
 }

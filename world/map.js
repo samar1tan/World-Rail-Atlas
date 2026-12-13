@@ -1,3 +1,4 @@
+import {translate,english} from './language.js'
 import {visibleCells,paintCells,localDrawReady} from './stream.js'
 import {track,hub,span,drawTracks,drawStationLines} from './tracks.js'
 import {$,$$,A,S,DB,C,types,esc,small,reduced,clamp,fmt,cn,belongs,covers,act,opn,continent,icon,btn,decode,bnd,length,distance,intersect,inBox,decodeMap,decodeCoast,visible,color,selected,tr,tr2,town,urban,local,inEra,mActive,loadStops,areaList,pull,around,defer,asynccatch,D,EARTH} from './core.js'
@@ -340,7 +341,7 @@ export class Atlas{
   if(s<44&&A.settings.names){
    for(const [name,x,y] of [['北 太 平 洋',-146,24],['南 太 平 洋',-130,-34],['大 西 洋',-31,20],['南 大 西 洋',-18,-36],['印 度 洋',73,-23],['太 平 洋',164,11]]){
     const p=P(x,y)
-    if(this.valid(p,0)){c.fillStyle='#497f948a';c.textAlign='center';c.font=em(small()?10.5:12.5,510);c.fillText(name,...p)}
+    if(this.valid(p,0)){c.fillStyle='#497f948a';c.textAlign='center';c.font=em(small()?10.5:12.5,510);c.fillText(translate(name),...p)}
    }
   }
   this.infrastructure()
@@ -416,7 +417,7 @@ export class Atlas{
  }
  label(text,p,opt={}){
   if(!this.valid(p,0)||!text)return false
-  const c=this.ctx,sz=opt.size||13;let txt=text
+  const c=this.ctx,sz=opt.size||13;let txt=translate(text)
   c.font=em(sz,opt.bold||620)
   let w=c.measureText(txt).width
   if(w>(small()?130:205)&&!opt.force)return false
@@ -683,6 +684,7 @@ export class Atlas{
   if(key!=='all')return
   const c=this.ctx,mb=small()
   const points=mb?[ [96,62],[-10,61],[-97,62],[-97,-26],[4,-22],[142,-47] ]:[ [100,64],[-12,62],[-106,63],[-98,-21],[1,-15],[148,-45] ]
+  const pinBoxes=[]
   for(const [i,el] of [...holder.children].entries()){
    const p=this.project(...C[i][3]),q=this.project(...(S.globe?C[i][3]:points[i]))
    if(!this.valid(q)||!this.valid(p)||this.orbit){el.hidden=true;continue}
@@ -693,6 +695,21 @@ export class Atlas{
    else x=clamp(x,this.framebox.l+26,this.width-57)
    y=clamp(y,this.framebox.top-5,this.framebox.my+this.framebox.h*.5+9)
    if(mb&&i===5&&x>this.width-69)x=this.width-69
+   if(english||mb){
+    const w=el.offsetWidth/2+4,h=el.offsetHeight/2+3
+    const l=mb?w:this.framebox.l+w-12,r=this.width-w
+    x=clamp(x,l,r)
+    // Move a label only if its rendered words would cover another region.
+    const blocked=(u,v)=>pinBoxes.some(([a,b,c,d])=>Math.abs(u-a)<w+c&&Math.abs(v-b)<h+d)
+    if(blocked(x,y)){
+     const opts=[[0,-h*2],[0,h*2],[-w,0],[w,0],[0,-h*4],[0,h*4]]
+     for(const [dx,dy] of opts){
+      const u=clamp(x+dx,l,r),v=y+dy
+      if(v>h+40&&v<this.height-h-38&&!blocked(u,v)){x=u;y=v;break}
+     }
+    }
+    pinBoxes.push([x,y,w,h])
+   }
    el.style.transform=`translate3d(${Math.round(x)}px,${Math.round(y)}px,0) translate(-50%,-50%)`
    if(S.globe)continue
    const line=()=>{c.beginPath();c.moveTo(x,y);c.lineTo(p[0],p[1]);c.stroke()}

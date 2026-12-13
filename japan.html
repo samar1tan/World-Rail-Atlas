@@ -8,7 +8,7 @@
 <meta name="description" content="日本铁道图鉴。沿地图从日本全境深入 47 个都道府县与单条铁路，探访车站、运营公司、历史路网和未来计划。">
 <title>日本篇 · 世界铁道图鉴</title>
 <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
-<link rel="modulepreload" href="./assets/bundle-japan-037f6db8cdb5.js" fetchpriority="high">
+<link rel="modulepreload" href="./assets/bundle-japan-86ffeb3b79d8.js" fetchpriority="high">
 <link rel="preload" href="./assets/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./style.css?v=ad4939d6c1a6">
 <style>
@@ -20,6 +20,267 @@
 @media(max-width:345px){#header:has(.world-link) #logo small{display:none}#header:has(.world-link) #logo>span{font-size:.87rem}#header:has(.world-link) #headtools button{width:27px}#header:has(.world-link) #logo{gap:4px}}
 </style>
 <link rel="stylesheet" href="./world/links.css?v=df906a53d75b">
+<style>/* One compact, keyboard-accessible language switch in each header. */
+.locale-switch{isolation:isolate;position:relative;display:inline-flex;gap:4px;align-items:center;justify-content:center;flex:0 0 auto;box-sizing:border-box;min-width:34px;height:36px;padding:0 7px;border-radius:10px;color:#415a71;background:#eff4f7;cursor:pointer;font:670 12px/1 Inter,sans-serif;letter-spacing:0}
+.locale-switch b{font-size:12px;line-height:1}
+.locale-switch:hover,.locale-switch:focus-within{background:#e1edf4;color:#045e92}
+.locale-switch:focus-within{outline:2px solid #3b83ae;outline-offset:1px}
+.locale-switch select{margin:0;opacity:0;position:absolute;inset:0;display:block;cursor:pointer;width:100%;height:100%;font-size:16px;}
+:lang(en) .brand small,:lang(en) #logo small{display:none}
+:lang(en) .brand>span,:lang(en) #logo>span{font-size:1.26rem;letter-spacing:-.035em;line-height:1.12}
+:lang(en) .top,:lang(en) #header{gap:clamp(14px,2vw,36px)}
+:lang(en) #mainnav,:lang(en) #nav{gap:clamp(14px,1.67vw,26px)}
+:lang(en) #mainnav button,:lang(en) #nav button{font-size:.898rem}
+:lang(en) .top #openSearch,:lang(en) .searchbar{max-width:clamp(150px,16vw,270px)}
+:lang(en) #head,:lang(en) #headtools{min-width:0}
+:lang(en) .brand,:lang(en) #logo{gap:9px}
+main>nav .locale-switch{margin-left:auto}
+@media(min-width:781px){
+ .top .locale-switch,#header .locale-switch{margin-left:calc(-1 * clamp(7px,1.1vw,22px))}
+}
+@media(min-width:781px) and (max-width:1310px){
+ html[lang=en] .top,html[lang=en] .bar,html[lang=en] #header{column-gap:16px}
+ .top .locale-switch,#header .locale-switch{margin-left:0}
+ :lang(en) .top,:lang(en) #header{column-gap:14px}
+ :lang(en) #mainnav button svg,:lang(en) #nav button .ico{display:none}
+}
+@media(max-width:1310px){
+ :lang(en) .bar .brand>span{display:none}
+}
+@media(min-width:781px) and (max-width:1150px){
+ :lang(en) #openSearch span,:lang(en) #openSearch kbd,:lang(en) .searchbar span,:lang(en) .searchbar kbd{display:none}
+ :lang(en) #openSearch,:lang(en) .searchbar{padding:0;border:0;background:transparent;width:34px;justify-content:center}
+ .locale-switch{width:34px;height:34px;padding:0}
+ .locale-switch svg{display:none}
+}
+@media(min-width:781px) and (max-width:1030px){
+ :lang(en) #mainnav,:lang(en) #nav{gap:12px}
+ :lang(en) #mainnav button,:lang(en) #nav button{font-size:.82rem}
+ :lang(en) .brand>span,:lang(en) #logo>span{font-size:1rem}
+ :lang(en) .top,:lang(en) #header{gap:10px;padding-inline:10px}
+ :lang(en) #headtools{gap:2px}
+}
+@media(max-width:780px){
+ .locale-switch{width:30px;min-width:30px;height:32px;padding:0;border-radius:8px}
+ .locale-switch svg{display:none}
+ :lang(en) .brand>span,:lang(en) #logo>span{font-size:.96rem;max-width:6em;white-space:normal}
+ :lang(en) .top,:lang(en) #header{gap:4px}
+ :lang(en) #mainnav,:lang(en) #nav{gap:0}
+ :lang(en) #mainnav button svg,:lang(en) #nav button .ico{display:block}
+ :lang(en) .brand,:lang(en) #logo{gap:5px}
+}
+@media(max-width:440px){
+ :lang(en) .top,:lang(en) #header{gap:2px;padding-inline:7px}
+ .locale-switch{width:28px;min-width:28px;height:30px}
+ :lang(en) .brand>span,:lang(en) #logo>span{max-width:4.3em;font-size:.88rem}
+ :lang(en) .brand:not(.bar .brand)>span,:lang(en) #logo>span{white-space:normal}
+}
+@media(max-width:375px){
+ :lang(en) .top .brand>span,:lang(en) #logo>span{font-size:.79rem}
+ .locale-switch{min-width:26px;width:26px}
+ .locale-switch b{font-size:11px}
+}
+
+
+/* Give translated headings and controls room at the narrowest breakpoints. */
+html[lang=en] .ftname{padding:0 6px 0 9px;white-space:normal;line-height:1.14;font-size:.875rem}
+html[lang=en] .filterRow .total{min-width:30px}
+html[lang=en] .filterRow .sample{flex-shrink:0}
+html[lang=en] .guideface .nnums button{min-width:0;flex:1}
+html[lang=en] .guideface .nnums button+button{padding-left:7%}
+html[lang=en] .guideface .nnums small{font-size:.8rem;white-space:normal}
+html[lang=en] .hometitle h1{font-size:1.47rem}
+html[lang=en] .epHeading{gap:8px}
+html[lang=en] .epHeading b{font-size:1.58rem}
+html[lang=en] .epHeading svg{max-width:21%;min-width:32px;flex-shrink:1}
+html[lang=en] .epHeading span{font-size:.76rem;white-space:normal}
+html[lang=en] .epCurrent b{min-width:0}
+html[lang=en] .ntabs:has(button:nth-child(6)){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 2px;padding-block:3px}
+html[lang=en] .ntabs:has(button:nth-child(6)) button{font-size:.813rem;padding:9px 0}
+html[lang=en] .ntabs button{font-size:.846rem;padding-inline:2px}
+html[lang=en] .ntabs:not(:has(button:nth-child(6))) button{white-space:normal}
+html[lang=en] .top #openSearch span,html[lang=en] .searchbar span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[lang=en] .landmark{letter-spacing:-.016em}
+html[lang=en] .timeLine .tick[data-id="2026"]:not(.selected) span{display:none!important}
+html[lang=en] .timeLine .tick[data-id="3000"] span{font-size:0}
+html[lang=en] .timeLine .tick[data-id="3000"] span:after{content:"Plans";font-size:12px}
+html[lang=en] .timeMeter button[data-id="plan"] span{font-size:0}
+html[lang=en] .timeMeter button[data-id="plan"] span:after{content:"Plans";font-size:12px}
+html[lang=en] .timeMeter button[data-id="now"] span{transform:translateX(-14%)}
+html[lang=en] .timeMeter button[data-id="plan"] span{transform:translateX(14%)}
+html[lang=en] .bar #pick{font-size:.86rem;gap:4px;padding-inline:9px}
+html[lang=en] .bar #toplinks>a{padding-inline:4px}
+html[lang=en] .timeLine:has(.tick[data-id="2026"].selected) .tick[data-id="2025"] span{display:none!important}
+html[lang=en] .timeLine:has(.tick[data-id="2026"].selected) .tick[data-id="2026"] span{transform:translateX(-30%)}
+html[lang=en] .top .brand span,html[lang=en] #logo span{letter-spacing:-.037em}
+@media(min-width:781px) and (max-width:1499px){
+ html[lang=en] .bar{gap:14px;padding-inline:18px}
+ html[lang=en] #guideNav{gap:16px}
+ html[lang=en] #guideNav button{gap:5px;font-size:.88rem}
+ html[lang=en] .bar #toplinks span{display:none}
+}
+@media(min-width:781px) and (max-width:1160px){
+ html[lang=en] .bar{gap:9px;padding-inline:11px}
+ html[lang=en] .bar #guideNav{gap:10px}
+ html[lang=en] .bar #pick span{display:none}
+ html[lang=en] .bar #pick{width:34px;padding:0}
+ html[lang=en] .bar #chapter{padding-inline:7px}
+}
+@media(max-width:780px){
+ .home .topfold .directBooks{grid-column:1/-1;margin:0 0 2px;gap:7px}
+ .home .topfold .directBooks .guideEntry{justify-content:flex-start;gap:7px;min-height:37px;padding:6px 9px}
+ .home .topfold .directBooks .railcar{width:36px}
+ html[lang=en] .landmark{font-size:.768rem;gap:5px;padding:7px 8px}
+ html[lang=en] .guideface .nnums small{font-size:.69rem}
+ html[lang=en] .guideface .nnums button+button{padding-left:3%}
+ html[lang=en] .hometitle h1{font-size:1.15rem}
+ html[lang=en] .pin{font-size:.793rem}
+ html[lang=en] .timeLine .tick[data-id="3000"] span:after{font-size:10px}
+ html[lang=en] .timeMeter button[data-id="plan"] span:after{font-size:11px}
+ html[lang=en] .timeTitle{gap:4px}
+ html[lang=en] .timeTitle small{padding:2px 3px;white-space:nowrap}
+ html[lang=en] .timeTitle b{min-width:0}
+ html[lang=en] #header .locale-switch{order:4}
+ html[lang=en] #qslot #pick{font-size:.82rem;gap:5px}
+ html[lang=en] #chapter>span{max-width:110px}
+ html[lang=en] #chapter{max-width:132px;font-size:.78rem;gap:2px}
+}
+@media(max-width:430px){
+ html[lang=en] #chapter{max-width:112px}
+ html[lang=en] #chapter svg:first-child{display:none}
+ html[lang=en] #chapter>span{max-width:95px}
+ html[lang=en] #header .world-link{margin-left:auto}
+ html[lang=en] .epCurrent{gap:3px}
+ html[lang=en] .epCurrent b{font-size:.92rem}
+ html[lang=en] .epCurrent small{font-size:.64rem}
+ html[lang=en] .epHeading b{font-size:1.34rem}
+ html[lang=en] .hometitle h1{font-size:1.06rem}
+ html[lang=en] .timeLine .tick[data-id="3000"] span{transform:translateX(2px)!important}
+}
+@media(max-width:360px){
+ .home .topfold .directBooks .guideEntry{font-size:.76rem;padding-inline:6px}
+ html[lang=en] .timeTitle small{display:none}
+ html[lang=en] .guideface .nnums small{font-size:.61rem}
+ html[lang=en] .hometitle h1{font-size:.98rem}
+ html[lang=en] #chapter{padding:7px 4px;max-width:98px;font-size:.71rem}
+ html[lang=en] #chapter span{max-width:80px}
+ html[lang=en] .timeMeter button span{font-size:.594rem}
+}
+
+
+#chapter .compact-name{display:none}
+html[lang=en] .stop b{line-height:1.25;overflow-wrap:anywhere;white-space:normal}
+html[lang=en] .titlewrap small[lang=ja],html[lang=en] .lineRow small[lang=ja]{font-weight:500;letter-spacing:.025em}
+html[lang=en] .pair-detail{white-space:normal;line-height:1.38;overflow-wrap:anywhere}
+html[lang=en] .timeLine .tick[data-id="3000"] span:after{font-size:.72rem}
+@media(max-width:1310px){
+ html[lang=en] .bar #chapter>b{display:none}
+ html[lang=en] .bar #chapter .compact-name{display:block;max-width:90px;overflow:hidden;text-overflow:ellipsis;font-weight:680}
+ html[lang=en] .bar #chapter .compact-name:first-letter{font-weight:700}
+}
+@media(max-width:780px){
+ html[lang=en] .bar #chapter .compact-name{max-width:clamp(60px,19vw,100px)}
+ html[lang=en] .mTitle button:not(.mbBack){grid-template-columns:minmax(0,1fr) auto;row-gap:2px}
+ html[lang=en] .mTitle b{font-size:1.13rem;max-width:calc(100% - 12px)}
+ html[lang=en] .mTitle small{max-width:100%;white-space:normal;font-size:.72rem;line-height:1.29;color:#526980}
+ html[lang=en] .mTitle .ico{top:4px;right:0;left:auto}
+ html[lang=en] .mAction{gap:5px}
+ html[lang=en] .mAction button{font-size:.785rem;gap:4px}
+ html[lang=en] .mTitle>.cover{width:clamp(88px,28vw,130px)}
+ html[lang=en] .timeLine .tick[data-id="3000"] span:after{font-size:.64rem}
+ html[lang=en] .timeLine:has(.tick[data-id="2025"].selected) .tick[data-id="2025"] span{transform:translateX(-15%)!important}
+}
+@media(max-width:374px){
+ html[lang=en] .mTitle small{font-size:.675rem}
+ html[lang=en] .mAction button{font-size:.73rem}
+ html[lang=en] .mTitle .mbBack~button+div.cover{display:none}
+ html[lang=en] .mAction button:nth-child(n+2) svg{display:none}
+ html[lang=en] #chapter svg{display:none}
+}
+
+
+@media(max-width:780px){
+ #header .locale-switch{order:4}
+ .top .sep{display:none}
+ html[lang=zh-CN] .mTitle small{white-space:normal;line-height:1.32}
+ html[lang=zh-CN] .mTitle button:not(.mbBack){grid-template-columns:minmax(0,1fr) auto}
+}
+@media(max-width:500px){
+ html[lang=zh-CN] .top,html[lang=zh-CN] #header{padding-inline:8px;gap:2px}
+ html[lang=zh-CN] #mainnav button,html[lang=zh-CN] #head .ib,html[lang=zh-CN] #openSearch{width:30px}
+ html[lang=zh-CN] #nav button,html[lang=zh-CN] #headtools button{width:32px}
+ html[lang=zh-CN] #chapter{padding-inline:4px}
+}
+@media(max-width:377px){
+ html[lang=zh-CN] .top,html[lang=zh-CN] #header{padding-inline:6px;gap:1px}
+ html[lang=zh-CN] #mainnav button,html[lang=zh-CN] #head .ib,html[lang=zh-CN] #openSearch{width:28px}
+ html[lang=zh-CN] .top .brand span,html[lang=zh-CN] #logo>span{font-size:.825rem}
+ html[lang=zh-CN] .top .brand small,html[lang=zh-CN] #logo small{font-size:.403rem}
+ html[lang=zh-CN] #nav button,html[lang=zh-CN] #headtools button{width:30px}
+ html[lang=zh-CN] .bar #chapter svg{display:none}
+ html[lang=zh-CN] .bar #chapter{font-size:.76rem;padding-inline:4px;min-width:58px}
+}
+@media(max-width:348px){
+ html[lang=zh-CN] #mainnav button,html[lang=zh-CN] #head .ib,html[lang=zh-CN] #openSearch{width:26px}
+ html[lang=zh-CN] .top,html[lang=zh-CN] #header{padding-inline:5px}
+ html[lang=zh-CN] #nav button,html[lang=zh-CN] #headtools button{width:27px}
+ html[lang=zh-CN] .mTitle>.cover{width:91px}
+}
+
+
+@media(max-width:340px){
+ html[lang=zh-CN] .top .brand{gap:3px}
+ html[lang=zh-CN] .top .brand span{font-size:.77rem;letter-spacing:0}
+ html[lang=zh-CN] .top .brand small{font-size:.37rem}
+}
+@media(min-width:781px) and (max-width:1490px){
+ html[lang=zh-CN] #header{gap:clamp(14px,1.7vw,25px);padding-inline:18px}
+ html[lang=zh-CN] #nav{gap:clamp(14px,1.62vw,23px)}
+ html[lang=zh-CN] #header .locale-switch{margin-left:-8px}
+ html[lang=zh-CN] #headtools{gap:5px}
+ html[lang=zh-CN] .top{gap:clamp(12px,1.54vw,23px)}
+ html[lang=zh-CN] .top .locale-switch{margin-left:-6px}
+}
+
+.topfold .cityJump{margin:0 0 13px;line-height:1.32}
+.jpBanner.go-CN{background:#fff3ed;color:#913834}
+.jpBanner.go-CN:hover,.ncard.go-CN:hover{color:#772c24;background:#ffe7dc}
+.jpBanner.go-CN small{color:#725349}
+.cnthumb{width:58px;height:41px;border-radius:7px;flex:none;overflow:hidden;position:relative}
+.cnthumb img{max-width:none;width:258px;height:172px;position:absolute;left:-163px;top:-130px}
+.localinfo .metroReturn{display:flex;gap:9px;align-items:center;border-radius:10px;background:#edf5f9;color:#235b8b;padding:11px 13px;font-size:.91rem;font-weight:620;margin:12px 0 8px;text-decoration:none}
+.localinfo .metroReturn:hover{background:#e1eff8}
+.metroReturn span{flex:1}
+
+@media(min-width:1211px){
+ html[lang=en] #header .world-link,html[lang=zh-CN] #header .world-link{margin:0}
+ html[lang=zh-CN] #header{gap:clamp(15px,1.8vw,34px)}
+}
+@media(min-width:1260px) and (max-width:1310px){
+ html[lang=zh-CN] #openSearch{width:238px}
+}
+@media(max-width:780px){
+ html[lang=en] .bar{gap:5px;padding-inline:8px}
+ html[lang=en] #header:has(.world-link){gap:2px}
+ html[lang=en] #header .world-link{margin:0}
+ html[lang=en] #header .locale-switch,.top .locale-switch{margin-left:0}
+ html[lang=en] .top{gap:2px}
+}
+@media(max-width:400px){
+ html[lang=en] #header:has(.world-link) #headtools button{min-width:31px;width:31px}
+ html[lang=en] .bar #chapter svg{display:none}
+ html[lang=en] .bar #chapter{padding-inline:7px}
+ html[lang=en] .bar #chapter .compact-name{max-width:calc(100vw - 317px)}
+}
+@media(max-width:375px){
+ html[lang=en] .bar #chapter .compact-name{max-width:clamp(37px,calc(100vw - 298px),70px)}
+ html[lang=en] .bar{gap:3px;padding-inline:6px}
+}
+@media(max-width:350px){
+ html[lang=en] .top .brand span{display:none}
+ html[lang=en] .bar #toplinks a,html[lang=en] .bar #toplinks .ib{width:27px}
+}
+</style>
 </head>
 <body>
 <header id="header">
@@ -52,6 +313,6 @@
 <div id="load"><img src="./assets/mark.svg" width="50" height="50" alt=""><b>正在铺设日本铁路网…</b></div>
 <noscript>请启用 JavaScript 以浏览铁路地图。</noscript>
 <script type="module">
-if(!(globalThis.oldJapanLink?.())){try{await import("./assets/bundle-japan-037f6db8cdb5.js")}catch{try{await import("./app.js")}catch{const b=document.getElementById("boot");if(b){b.textContent=navigator.language.startsWith("zh")?"暂时无法连接图鉴，请刷新重试。":"Could not load the atlas. Please reload the page.";const r=document.createElement("button");r.textContent="↻";r.onclick=()=>location.reload();b.append(r)}}}}</script>
+if(!(globalThis.oldJapanLink?.())){try{await import("./assets/bundle-japan-86ffeb3b79d8.js")}catch{try{await import("./app.js")}catch{const b=document.getElementById("boot");if(b){b.textContent=navigator.language.startsWith("zh")?"暂时无法连接图鉴，请刷新重试。":"Could not load the atlas. Please reload the page.";const r=document.createElement("button");r.textContent="↻";r.onclick=()=>location.reload();b.append(r)}}}}</script>
 </body>
 </html>

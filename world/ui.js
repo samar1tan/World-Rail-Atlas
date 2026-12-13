@@ -1,3 +1,6 @@
+import {cityGuides,japanCities} from './city-guides.js'
+import {fullURL, shelf} from './catalog.js'
+import {english} from './language.js'
 import {indexOnly} from './partial.js'
 import {isBook,homeBooks,entryBanner,bookForStop,bookForTrack} from './gateway.js'
 import {track,trackColor,hub,regionTracks,hubRow,railRow,stationTip,inHub,kindName} from './tracks.js'
@@ -88,9 +91,9 @@ function scoped(){
  }
  const numbers=co?[[fmt(v[6]),'代表线路','tab',0],[fmt(v[7]),'铁路站点','searchStops'],[v[8],'城轨城市','tab',1]]:[[fmt(all.length),'代表线路','tab',0],[places.length,'国家和地区','tab',1],[towns.length,'城轨城市','tab',2]]
  const title=co?cn(S.c):p[0]
- const banner=S.c==='JP'?introJapan('打开日本篇，逐站探索'):S.c==='CH'||S.c==='CN'||S.c==='KE'||S.c==='PE'||S.c==='AU'||S.c==='US'||!co?art(p[5],'areaart'):''
+ const banner=S.c==='JP'?introJapan('打开日本篇，逐站探索'):S.c==='CN'?chinaBook():S.c==='CH'||S.c==='KE'||S.c==='PE'||S.c==='AU'||S.c==='US'||!co?art(p[5],'areaart'):''
  return `${rowHead(co?['TW','HK','MO'].includes(S.c)?'中国':p[0]:'世界',save(co?'country':'area',co?S.c:S.a))}<div class="topfold">${head(title,co?v[1]:p[6],co?`<i class="typeIcon" style="--c:#247c8d">${icon('map-pin',23)}</i>`:'')}
- ${banner}${stats(numbers)}${isBook(S.c)?entryBanner(S.c):''}
+ ${banner}${stats(numbers)}${isBook(S.c)&&S.c!=='CN'?entryBanner(S.c):''}
  ${S.c==='CN'?`<div class="strip subplaces">${['HK','MO','TW'].map(code=>`<button ${act('country',code)}>${cn(code)}</button>`).join('')}</div>`:''}
  <div class="actions">${co&&DB.stats[S.c]?full('compareCo','比较铁路统计','chart-spline',S.c):!co?full('compareCo','比较各地铁路','chart-spline'):''}${co&&v[7]?full('searchStops','查车站','search'):''}</div></div>
  <div class="tabpad">${tabs('tab',choices,k)}</div><div class="sideList">${list}</div>`
@@ -189,7 +192,7 @@ function urbanDetail(){
   return `${rowHead(cn(v.c),save('city',v.id))}
   <div class="topfold">
   ${head(v.n+' · 城市轨道',v.en+' · '+year)}
-  ${v.id===114?introJapan('查看东京完整铁路网'):''}
+  ${fromCity(v)}
   ${stats([[items.length,'线路记录'],[fmt(stops.length),'站点记录'],[stops.filter(s=>new Set(s.links.map(l=>l[0])).size>1).length,'多线站点']])}
   ${v.sys.length>1?`<div class="strip"><button ${act('system')} class="${!sys?'on':''}">全部系统</button>${v.sys.map(n=>`<button ${act('system',n)} class="${sys===n?'on':''}">${esc(n)}</button>`).join('')}</div>`:''}
   ${hist?full('compare',S.compare?'退出分屏对照':'与资料全图对照','columns-2','',S.compare?'strong':''):''}
@@ -291,4 +294,26 @@ export function toolbars(){
 export function options(){
  const rows=[['mesh','铁路底网'],['ng','窄轨标记'],['du','停用线路'],['relief','地形晕渲'],['rivers','河流水系'],['names','地名与站名'],['cities','城轨入口'],['stations','铁路站点'],['street','街道细节']]
  $('#layers').innerHTML=`<div class="titlebar"><h3>地图图层</h3>${btn('layers','关闭','x')}</div>${rows.filter(([k])=>(location.protocol!=='file:'||k!=='street')&&(!S.globe||['mesh','ng','du','relief'].includes(k))).map(([k,n])=>`<button class="layerLine" ${act('layer',k)} aria-pressed="${A.settings[k]}"><i class="swatch sw${k}"></i><b>${n}</b><span>${A.settings[k]?icon('check',17):''}</span></button>`).join('')}<p class="note">底网含客货运铁路。窄轨与停用线按开放地图标记显示，资料覆盖不均。</p>`
+}
+
+function fromCity(v) {
+ const link=cityGuides[v.key], jp=japanCities[v.key]
+ if(jp&&v.c==='JP'){
+  const title=english?'Explore railways in '+v.en:'查看'+v.n+'铁路网'
+  const detail=english?'Japan guide · Lines and operators':'日本篇 · 线路与运营方'
+  return japan(`<div class="fujiIcon"></div><span><b>${esc(title)}</b><small>${detail}</small></span>${arrow}`,'#r='+jp[0]+'&p='+jp[1],'jpBanner cityJump')
+ }
+ if(!link || link[0]!==v.c)return ''
+ const [cc,i,stops,lines]=link
+ const url=fullURL(cc,'u',i,{v:lines?'l':'s'})
+ const title=english?(lines?'Explore nearby railways':'Explore nearby stations'):(lines?'查看周边铁路':'查看周边车站')
+ const counts=english?[stops+(stops===1?' station':' stations'),lines?lines+(lines===1?' line':' lines'):'']:[stops+' 座车站',lines?lines+' 条铁路线路':'']
+ const detail=counts.filter(Boolean).join(' · ')
+ return `<a class="ncard cityJump go-${cc}" href="${esc(url)}"><i>${icon('train-front',21)}</i><span><b>${title}</b><small>${detail}</small></span>${arrow}</a>`
+}
+function chinaBook(){
+ const {l,t}=shelf.CN
+ const title=english?'China Railway':'打开中国铁路分册'
+ const detail=english?fmt(l)+' lines · '+fmt(t)+' trains':fmt(l)+' 条线路 · '+fmt(t)+' 车次'
+ return `<a class="jpBanner go-CN" href="${esc(fullURL('CN'))}"><div class="cnthumb" aria-hidden="true"><img src="./world/cr-scenes.webp" alt="" decoding="async"></div><span><b>${title}</b><small>${detail}</small></span>${arrow}</a>`
 }

@@ -1,3 +1,4 @@
+import {translate,english,useGuide} from './language.js'
 import {milestones,presentPairs} from './milestones.js'
 import {cnOpenings,areas,areaForGroup,areaAnchors,offsets,countriesScene} from './changed.js'
 import {art,railCar} from './art.js'
@@ -367,7 +368,7 @@ function provinceAnchors(v){
 }
 function placeMarkers(){
  const holder=$('#callouts'),items=provinceAnchors(active)
- holder.innerHTML=items.map(([label,k,id])=>key(k,id,'<span>'+esc(label)+'</span>'+icon('chevron-right',14))).join('')
+ holder.innerHTML=items.map(([label,k,id])=>key(k,id,'<span>'+esc(translate(label))+'</span>'+icon('chevron-right',14))).join('')
  const nodes=[...holder.children]
  net.onpaint=()=>{
   net.landmarks=new Set()
@@ -935,7 +936,7 @@ function journey(kind,i){
 function matchingFrom(j,raw){
  const term=simple(raw)
  let stopIds=new Set()
- if(term)for(let i=0;i<d.s.length;i++){const [n,c,a]=d.si[i];if(n.includes(term)||c===term||a.includes(term))stopIds.add(i)}
+ if(term)for(let i=0;i<d.s.length;i++){const [n,c,a,o,e]=d.si[i];if(n.includes(term)||c===term||a.includes(term)||o.includes(term)||e.includes(term))stopIds.add(i)}
  const ans=[]
  for(const [id,p] of d.byTrain[j]){
   const [n,s,m]=d.t[id]
@@ -1004,7 +1005,7 @@ function searchUI(){
  $('#qbox').innerHTML=icon('search',18)+`<input id="nq" type="search" role="searchbox" placeholder="${message}" spellcheck="false" autocomplete="off" aria-label="搜索分册" maxlength="70" value="${esc(query)}"><kbd>/</kbd>`
  const el=$('#nq')
  $('#pick').hidden=false
- $('#pick').innerHTML=icon('arrow-left-right',18)+'两站'
+ $('#pick').innerHTML=icon('arrow-left-right',18)+'<span>两站</span>'
  el.oninput=e=>{
   if(e.isComposing)return
   clearTimeout(typing);typing=setTimeout(()=>{query=el.value.trim();filter='all';if(!query)return resetQuery();showResults()},80)
@@ -1448,7 +1449,7 @@ function twoPoints(j,ls,end,init=[]){
   const arr=d.l[ls][2].filter(id=>d.byTrain[id].length)
   if(arr.length>1)pairIds=[arr[0],arr.at(-1)]
  }
- ;[pairA,pairB]=pairIds.map(k=>k==null?'':sname(k))
+ ;[pairA,pairB]=pairIds.map(k=>k==null?'':translate(sname(k)))
  const sugg=side=>`<label><small>${side?'到达站':'出发站'}</small><input type="text" id="pair${side}" autocomplete="off" enterkeyhint="search" placeholder="站名或代码" maxlength="130" value="${esc(side?pairB:pairA)}"><small class="pair-detail"></small></label>`
  dialog('两站之间',linkTabs(true)+`<div class="pairbox">${sugg(0)}${ico('swap','arrow-left-right','交换出发站和到达站') }${sugg(1)}</div><div id="suggestion"></div><div id="direct"></div>`)
  $('[data-lnk="routes"]',pop).onclick=()=>compareRoutes(guessId(0),guessId(1))
@@ -1679,7 +1680,7 @@ function go(options,replace=false){
  navigate()
 }
 function ui(){
- titlebar.innerHTML=icon('library-big',20)+'<b>'+esc(meta.name)+'</b>'+icon('chevrons-up-down',15)
+ titlebar.innerHTML=icon('library-big',20)+'<b>'+esc(meta.name)+'</b>'+(english?'<span class="compact-name">'+esc(cc==='CN'?'China':meta.n)+'</span>':'')+icon('chevrons-up-down',15)
  $('#toplinks').innerHTML=`<a href="${esc(worldHash('country',cc))}" title="世界图" aria-label="世界图">${icon('globe',18)}<span>世界图</span></a>${ico('myList','bookmark','我的收藏') }${ico('share','share-2','分享本页') }${ico('help','circle-help','数据来源和帮助')}`
  searchUI()
  mapHeader()
@@ -1724,7 +1725,7 @@ async function navigate(){
  try{
   const data=await dataFor(section)
   if(id!==token)return
-  d=data;cc=section;meta=shelf[cc];P=cleanState(q);query=P.q||'';filter='all';boardQ='';sort='time';searching=false
+  d=data;cc=section;useGuide(cc);meta=shelf[cc];P=cleanState(q);query=P.q||'';filter='all';boardQ='';sort='time';searching=false
   overviewKind=P.color||'lines'
   hiddenTypes=new Set(P.hide?P.hide.split('-').map(Number).filter(j=>d.ks.includes(j)):[])
   if(hiddenTypes.size===d.ks.length)hiddenTypes.clear()
@@ -1841,8 +1842,8 @@ if(k==='trend'){
  }
  if(k==='suggest'){
   pairIds[+z]=+id
-  if(+z===0)pairA=sname(+id);else pairB=sname(+id)
-  $('#pair'+z).value=sname(+id);$('#suggestion').innerHTML='';calculatePair()
+  if(+z===0)pairA=translate(sname(+id));else pairB=translate(sname(+id))
+  $('#pair'+z).value=translate(sname(+id));$('#suggestion').innerHTML='';calculatePair()
   if(!pairB)$('#pair1').focus()
   else if(!pairA)$('#pair0').focus()
   return
