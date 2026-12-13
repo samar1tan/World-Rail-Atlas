@@ -6,7 +6,7 @@
   "description": "交互式世界铁道图鉴 · 公共交通线路示意版",
   "license": "MIT",
   "scripts": {
-    "test": "node tests/integrity.mjs && node tests/japan.mjs && node tests/notebook-check.mjs",
+    "test": "node tests/integrity.mjs && node tests/japan.mjs && node tests/notebook-check.mjs && node tests/connections.mjs",
     "build": "npm test"
   },
   "engines": {

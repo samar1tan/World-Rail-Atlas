@@ -1,3 +1,4 @@
+import {makeGuide,openLinks as japanOpen,closeLinks,readPair} from './world/links.js';
 import {chart,changes,changeRow,changesBody} from './years.js';
 import {pairPicker,metrics,paired} from './operators.js';
 import {bands,sec,follow,routeColor,routeName,loop,rideEnd,initJourneys} from './journey.js';
@@ -31,7 +32,7 @@ function saveBtn(kind,id){return btn('save','iconbtn saveit '+(has(kind,id)?'kep
 function head(){
  $('#nav').innerHTML=[['map','探索地图','map'],['route','线路索引','index'],['book-open','铁道百科','book']].map(([i,n,a])=>`<button ${act(a)} aria-label="${n}" class="nav-${a} ${a==='map'?'chosen':''}">${icon(i)}<span>${n}</span></button>`).join('');
  $('#headtools').innerHTML=`<button class="searchbar" aria-label="搜索线路、车站、公司" data-act="search">${icon('search',19)}<span>搜索线路、车站、公司</span><kbd>/</kbd></button>
- <div class="tooldiv"></div>${btn('saved','iconbtn bookmarks','我的收藏','bookmark',undefined,21)}${btn('about','iconbtn aboutbtn','使用帮助与数据来源','circle-help',undefined,21)}`;
+ <div class="tooldiv"></div><button data-act="connections" class="jp-links" aria-label="查询两站线路关系" title="查询两站线路关系">${icon('arrow-left-right',19)}<span>两站</span></button>${btn('saved','iconbtn bookmarks','我的收藏','bookmark',undefined,21)}${btn('about','iconbtn aboutbtn','使用帮助与数据来源','circle-help',undefined,21)}`;
  $('#mini').innerHTML=`<button data-act="pref" data-id="47" title="冲绳县" aria-label="冲绳县"><svg viewBox="0 0 130 88" class="inset" aria-hidden="true"></svg><span>冲绳${icon('chevron-right',13)}</span></button>`;
  $('#tools').innerHTML=`<button class="compass" data-act="north" title="恢复图向 / 适应屏幕" aria-label="恢复图向或适应屏幕"><div id="needle"><b></b><svg width="22" height="30" viewBox="0 0 22 30"><path fill="#e73c35" d="M11 0L19 17 11 14 3 17Z"/><path fill="#243850" d="M3 18L11 15 19 18 11 30Z"/></svg></div></button>
  <div class="toolgroup zooms">${btn('zin','','放大','plus',undefined,22)}${btn('zout','','缩小','minus',undefined,22)}</div>
@@ -132,7 +133,7 @@ function routeView(){
  }).join('');
  return `${topBar(st.op>=0?co.n:areaTitle(st),saveBtn('l',l.id)+btn('share','iconbtn','复制视图链接','share-2'))}
  <div class="routeHeader" style="--lc:${color}"><div class="titlewrap">${avatar(l)}<div><h1>${displayName(l)}</h1><small>${l.ja}</small></div></div>
- <div class="lineChips">${l.id>=606?chip(shortCo(l),'book',3):l.id===597?chip(shortCo(l),'book',1):chip(shortCo(l),'op',co.id)}${chip(typeDetail(l),'concept',0)}</div>
+ <div class="lineChips">${l.id>=606?chip(shortCo(l),'book',3):l.id===597?chip(shortCo(l),'book',1):chip(shortCo(l),'op',co.id)}${chip(typeDetail(l),'concept',0)}${l.st.length>1?chip('查两站关系','viaLine',l.id,'',icon('route',14)):''}</div>
  <div class="lineStats"><div><b>${early?4:l.st.length}</b> 站</div>
  ${l.parts&&l.id!==601?'':`<div title="${l.kmOfficial?'营业里程':'原始线形测算长度，含支线'}">${l.kmOfficial?'':'约 '}<b>${early?2.2:l.kmOfficial||l.km}</b> km</div>`}
  ${l.open?`<div title="最早开通年份"><b>${l.open}</b> 年起</div>`:''}</div>
@@ -162,6 +163,7 @@ function stopView(){
  ${l?`<div class="stopNav">${idx>(st.pastGinza?15:0)?chip(l.st[idx-1].n,'station',l.st[idx-1].id,'',icon('chevron-left',14)):'<span></span>'}
  <span style="color:${l.color}">${l.n}</span>${idx<l.st.length-1?chip(l.st[idx+1].n+icon('chevron-right',14),'station',l.st[idx+1].id):'<span></span>'}</div>`:''}
  ${st.pastGinza?'<p class="fine">下方为现在的换乘信息</p>':''}
+ <div class="lineChips">${chip('从本站查两站','connectStop',z.id,'',icon('route',15))}</div>
  ${lab(l?'同站换乘':'经过线路',null,'<small>'+same.length+' 条</small>')}
  ${same.length?same.map(t=>row(t)).join(''):'<p class="fine">未收录其他同名同站线路。</p>'}
  ${z.walk.length?lab('步行换乘',null,link(noteSources[410],'银座线站表'))+z.walk.map(w=>`<button class="walkLink" ${act('station',w.id)}>${icon('footprints',16)}<div><b>${w.n}</b><small>${w.ls.map(t=>t.code||t.co.n).join(' · ')}</small></div><div>${w.ls.filter(t=>t.code).map(t=>avatar(t,true)).join('')}</div>${icon('chevron-right',14)}</button>`).join(''):''}
@@ -391,7 +393,44 @@ function animate(t){
  if(progress>=rideEnd(l)){pauseRide();renderDock();return}
  autoRide=requestAnimationFrame(animate)
 }
+let jpGuide
+function japanBetween(source=null,target=null,line=null){
+ stopPlays();renderDock();closeModal()
+ if(!jpGuide){
+  const byId=[]
+  for(const t of catalogue)if(t.kind==='station')byId[t.id]=t.str.split(/\s+/)
+  const stations=db.s.map(t=>({
+   name:t.n,aliases:[t.ja,...(byId[t.id]||[])],
+   detail:[PN[t.p],t.city,t.ls.slice(0,2).map(displayName).join(' / ')].filter(Boolean).join(' · ')
+  }))
+  const lines=db.l.map(l=>({
+   name:displayName(l),color:l.color,seq:l.st.slice(0,l.count).map(z=>z.id),ring:loop(l),
+   info:[shortCo(l),typeDetail(l),l.st.length>l.count?'仅主段':''].filter(Boolean).join(' · ')
+  }))
+  const priority=db.s.map(z=>z.id).sort((i,j)=>db.s[j].ls.length-db.s[i].ls.length||i-j)
+  const normalize=v=>norm(v||'').replace(/[站駅]$/,'')
+  jpGuide=makeGuide({code:'JP',label:'日本铁路 · 2025 年资料',stations,lines,priority,normalize,
+   note:'支线附表与异名步行联络未参与。',onStation:j=>doIt('station',j),
+   onLine:(i,j)=>{nav({...routeLink(i),station:-1});const n=db.l[i].st.findIndex(v=>v.id===j);if(n>0){progress=n;showRide()}},
+   onShare:(a,b)=>(location.origin+location.pathname)+'#'+new URLSearchParams({view:'routes',from:a,to:b})})
+ }
+ if(line!=null){
+  const l=db.l[line],start=st.pastGinza&&line===410?15:0
+  source=l.st[start]?.id;target=l.st[loop(l)?Math.floor(l.count/2):l.count-1]?.id
+ }
+ japanOpen(jpGuide,source,target,line)
+}
+function restorePair(q){
+ closeLinks()
+ if(q.get('view')!=='routes')return
+ const v=readPair(q,db.s.length)
+ if(v)japanBetween(...v)
+}
+
 function doIt(a,id,pos){
+ if(a==='connections')return japanBetween(st.station>=0?st.station:null)
+ if(a==='viaLine')return japanBetween(null,null,id)
+ if(a==='connectStop')return japanBetween(id)
  if(a==='blank'){$('#options').hidden=true;return}
  if(['book','concept','pairPicker','early','cross','index','local','regionlist','years','search','about','oplist','stationlist','saved','opPref','groupPlan'].includes(a)){
   if(autoTime||autoRide){pauseTime();pauseRide();renderDock()}
@@ -665,6 +704,7 @@ function bind(){
   }
  });
  document.addEventListener('keydown',e=>{
+  if($('#linkdlg')?.open)return
   if(modal.open){
    if(e.target.id==='query'){
     let els=Array.from($('#results').querySelectorAll('.lineRow,.planRow,.changeRow,.chip'));
@@ -680,7 +720,7 @@ function bind(){
   if((e.key==='/'||((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'))&&!e.target.closest('input')){e.preventDefault();doIt('search')}
  });
  modal.addEventListener('cancel',()=>closeModal());
- window.addEventListener('hashchange',()=>{stopPlays();restore();render()});
+ window.addEventListener('hashchange',()=>{const args=new URLSearchParams(location.hash.slice(1));stopPlays();restore();render();restorePair(args)});
  let bar=$('#splitter');
  const split=e=>{let f=map.spaceBox;st.split=clamp((e.clientX-f.x)/f.w,.05,.95);map.render()};
  bar.addEventListener('keydown',e=>{
@@ -708,7 +748,7 @@ function bind(){
 }
 async function init(){
  head();try{await initDB()}catch{await new Promise(r=>setTimeout(r,480));await initDB()}restore();saved=saved.filter(k=>/^[lso]\d+$/.test(k)&&db[k[0]]?.[Number(k.slice(1))]);indexData();renderSide();renderDock();miniMap();
- map=new RailMap(st,doIt);map.post=()=>{if(following)follow(map,progress,true)};bind();map.render();shareState();
+ map=new RailMap(st,doIt);map.post=()=>{if(following)follow(map,progress,true)};bind();map.render();const args=new URLSearchParams(location.hash.slice(1));shareState();restorePair(args);
  $('#load').remove();
 }
 init().catch(e=>{console.error(e);$('#load').innerHTML='<b>地图加载未完成</b><button class="bigButton" id="retryjp">重新加载</button>'})

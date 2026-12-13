@@ -1,3 +1,7 @@
+import {milestones,presentPairs} from './milestones.js'
+import {railCar} from './art.js'
+import {linkTabs,makeGuide,openLinks,closeLinks,sharePair,readPair} from './links.js'
+import {directSegments,segmentData} from './connections.js'
 import {openShelf} from './books.js'
 import {$,$$,icon,fmt,esc,clamp,link,normal,opn,small,pull} from './core.js'
 import {events,plans,sources} from './content.js'
@@ -97,27 +101,50 @@ function cityView(i){
  return block(back('城市目录'),title(name,en+' · '+fmt(cnt)+' 个城轨站',badge('train-front-tunnel','#147d86')),callout(url,'打开'+name+'城轨图','切换线路、站点和历史年份','map','#217d9d'))+
   (ids.length?tabs(v,options)+block(head(options.find(a=>a[0]===v)[1],use.length),feed(use.map(i=>({k:v==='s'?'s':'l',i})))):aside('在城市图中查看线路、站点和换乘关系。'))
 }
-function graph(){
- const data=d.indicators?.[0]
+const metrics=[
+ ['铁路里程','km','TOTL.KM','双线区间通常只计一次。'],
+ ['旅客周转量','百万人公里','PASG.KM','1 人乘坐 10 公里，计作 10 人公里。'],
+ ['货物周转量','百万吨公里','GOOD.MT.K6','1 吨货物运送 10 公里，计作 10 吨公里。']
+]
+const availableMetrics=()=>metrics.map((_,i)=>i).filter(i=>d.indicators?.[i]?.length>=2)
+function graph(k=availableMetrics()[0]){
+ const data=d.indicators?.[k]
  if(!data||data.length<2)return ''
- const ys=data.map(e=>e[0]),km=data.map(e=>e[1]),hi=Math.max(...km),low=Math.min(...km)
- const xx=y=>10+288*(y-ys[0])/(ys.at(-1)-ys[0]||1),yy=k=>71-56*(k-low)/(hi-low||1)
- const pts=data.map(([y,n])=>[xx(y),yy(n)])
- const dpath=pts.map(([x,y])=>x.toFixed(1)+','+y.toFixed(1)).join(' L ')
- return `<div class="memorygraph"><div><b>铁路线路长度</b><small>世界银行 WDI</small></div><strong id="seriesval">${ys.at(-1)} 年 · ${fmt(km.at(-1))} km</strong><svg viewBox="0 0 308 82" aria-hidden="true"><path d="M10 15H298M10 43H298M10 71H298" stroke="#d0e0eb" stroke-dasharray="3 3"/><path d="M${dpath}L298 77L10 77Z" fill="#cfe7f78a"/><path d="M${dpath}" fill="none" stroke="#2173ac" stroke-width="2.5" stroke-linejoin="round"></path><circle id="datadot" cx="298" cy="${yy(km.at(-1))}" r="5" stroke="white" stroke-width="2" fill="#e04439"/></svg><input type="range" min="0" max="${data.length-1}" value="${data.length-1}" id="interval" aria-label="逐年查看铁路里程"><div><small>${ys[0]}</small><small>拖动查看历史记录</small><small>${ys.at(-1)}</small></div></div>`
+ const [name,unit,code,description]=metrics[k]
+ const years=data.map(v=>v[0]),values=data.map(v=>v[1]),hi=Math.max(...values),low=Math.min(...values)
+ const xx=y=>10+288*(y-years[0])/(years.at(-1)-years[0]||1),yy=k=>71-56*(k-low)/(hi-low||1)
+ const dots=data.map(([y,n])=>[xx(y),yy(n)])
+ const line=dots.map(([x,y],i)=>(i&&years[i]===years[i-1]+1?'L':'M')+x.toFixed(2)+' '+y.toFixed(2)).join('')
+ const nodes=dots.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="2.6" fill="#2173ac"><title>${years[i]} · ${fmt(values[i])} ${unit}</title></circle>`).join('')
+ const opts=availableMetrics().map(i=>`<button ${attr('trend',i)} aria-pressed="${i===k}">${metrics[i][0]}</button>`).join('')
+ return `<div class="memorygraph" data-series="${k}"><div class="trendtools">${opts}</div>
+ <strong id="seriesval" role="status"></strong>
+ <svg viewBox="0 0 308 82" aria-hidden="true"><path d="M10 15H298M10 43H298M10 71H298" stroke="#c8dce9" stroke-dasharray="3 3"/><path d="${line}" fill="none" stroke="#2173ac" stroke-width="2" stroke-linejoin="round"/>${nodes}<circle id="datadot" cx="298" cy="${yy(values.at(-1))}" r="5.5" stroke="white" stroke-width="2" fill="#e04439"/></svg>
+ <input type="range" min="0" max="${data.length-1}" value="${data.length-1}" id="interval" aria-label="逐年查看${name}">
+ <div><small>${years[0]}</small><small>拖动查看 · 缺年留白</small><small>${years.at(-1)}</small></div>
+ <p>${description} ${link('https://data.worldbank.org/indicator/IS.RRS.'+code,'世界银行 WDI')}</p></div>`
 }
 function series(){
  const range=$('#interval')
  if(!range)return
- const a=d.indicators[0],km=a.map(e=>e[1]),hi=Math.max(...km),low=Math.min(...km)
+ const k=+$('.memorygraph').dataset.series
+ const a=d.indicators[k],km=a.map(e=>e[1]),hi=Math.max(...km),low=Math.min(...km)
  range.oninput=()=>{
   const [y,val]=a[+range.value],dot=$('#datadot')
-  const msg=y+' 年 · '+fmt(val)+' km'
+  const msg=y+' 年 · '+fmt(val)+' '+metrics[k][1]
   $('#seriesval').textContent=msg;range.setAttribute('aria-valuetext',msg)
   dot.setAttribute('cx',10+288*(y-a[0][0])/(a.at(-1)[0]-a[0][0]||1));dot.setAttribute('cy',71-56*(val-low)/(hi-low||1))
  }
+ const chart=$('.memorygraph svg')
+ chart.onclick=e=>{
+  const rect=chart.getBoundingClientRect()
+  const year=a[0][0]+((e.clientX-rect.left)/rect.width*308-10)/288*(a.at(-1)[0]-a[0][0])
+  range.value=a.reduce((best,v,i)=>Math.abs(v[0]-year)<Math.abs(a[best][0]-year)?i:best,0)
+  range.oninput()
+ }
  range.oninput()
 }
+
 function schem(a=[]){
  return a.length>1?`<div class="planroute">${a.map(n=>'<span><i></i>'+esc(n)+'</span>').join('')}</div>`:''
 }
@@ -131,20 +158,30 @@ function groupTowns(set){
 }
 
 function historyView(){
- const events0=events.filter(u=>u.c===cc).map(u=>[u.year,u.n,u.desc,u.url,u.jump])
- const pieces=[...events0,...(d.history||[])].sort((a,b)=>a[0]-b[0])
+ const anchors={GB:[['斯托克顿','达灵顿'],['帕丁顿','法灵顿'],['英国','英吉利海峡','法国']],US:[['西段','普罗蒙特里','东段']],CN:[['西宁','格尔木','拉萨'],['北京南','上海虹桥'],['昆明','万象']],IN:[['孟买','塔那']],FR:[['巴黎','里昂方向']],ID:[['雅加达','万隆']]}
+ const events0=events.filter(u=>u.c===cc).map((u,i)=>[u.year,u.n,u.desc,u.url,u.jump,anchors[cc]?.[i]])
+ const pieces=[...events0,...(milestones[cc]||[]),...(d.history||[])].sort((a,b)=>a[0]-b[0])
  const future=plans.filter(r=>r.c.includes(cc))
- let out=graph()
- if(pieces.length)out+=head('铁路记忆')+pieces.map(([year,n,desc,url,r])=>{
+ const examples=(d.examples||[]).filter(a=>a[3]>1799&&a[3]<=2026).sort((a,b)=>a[3]-b[3])
+ const periods=[['past','铁路记忆',pieces[0]?.[0]||'往昔'],['trend','年代与数据','图表'],['ahead','在建与规划','未来']]
+ let out=`<div class="periods">${periods.map(([k,s,y],i)=>key('memory',k,`<i></i><b>${esc(y)}</b><span>${s}</span>`)).join('')}</div>`
+ out+='<section id="past" class="historypart">'
+ if(pieces.length)out+=pieces.map(([year,n,desc,url,r,st],i)=>{
    const z=d.examples?.find(a=>a[0]===r)
    const target=z?worldHash('route',z[1]):'./#country='+cc+'&era='+year
-   return `<div class="yearitem"><b>${esc(year)}</b><div><h3>${esc(n)}</h3><p>${esc(desc)}</p><div class="pills"><a href="${esc(target)}" class="pill">${icon('history',15)}${z?'看关联旅程':'进入这个年代'}</a>${url?link(url,'出处'):''}</div></div></div>`
+   const jump=z||examples.some(t=>t[3]<=year)?`<a href="${esc(target)}" class="pill">${icon('history',15)}${z?'看关联旅程':'看同期选录'}</a>`:''
+   const pair=presentPairs[cc+(i?i+1:'')]
+   const inspect=pair?tile('todaysPair',pair.join(','),'对照现有站序','route'):''
+   return `<article class="record"><header><b>${year}</b>${railCar(year<1920?5:year<1960?4:year<1990?1:0,'#a44f39',72)}</header><h3>${esc(n)}</h3>${schem(st)}<p>${esc(desc)}</p><div class="pills">${inspect}${jump}${url?link(url,'史料'):''}</div></article>`
  }).join('')
- const examples=(d.examples||[]).filter(a=>a[3]>1799&&a[3]<=2026).sort((a,b)=>a[3]-b[3])
- if(examples.length)out+=head('代表旅程的关联年份',examples.length)+`<div class="yearbar">${examples.map(([i,k,n,y])=>`<a href="${esc(worldHash('route',k))}"><b>${y}</b><span>${esc(n)}</span>${icon('chevron-right',16)}</a>`).join('')}</div>`+aside('年份可能指线路、列车服务或历史前身。世界图按关联年份筛选，不能还原历史路网全貌。')
+ out+='</section><section class="historypart" id="trend">'
+ if(availableMetrics().length)out+='<div id="graphs">'+graph()+'</div>'
+ if(examples.length)out+=head('代表旅程的关联年份',examples.length)+`<div class="yearbar">${examples.map(([i,k,n,y])=>`<a href="${esc(worldHash('route',k))}"><b>${y}</b><span>${esc(n)}</span>${icon('chevron-right',16)}</a>`).join('')}</div>`+aside('年份可能指线路、列车服务或历史前身。世界图按关联年份筛选。')
+ out+='</section><section id="ahead" class="historypart">'
  if(future.length||d.future?.length)out+=head('在建与规划')+future.map(p=>callout('./#era=plan&work='+encodeURIComponent(p.key),p.n,p.ends.join(' → ')+' · '+p.status,'route','#ad722d')).join('')+(d.future||[]).map(([n,p,u,st])=>`<div class="project"><h3>${esc(n)}</h3>${schem(st)}<p>${esc(p)}</p>${link(u,'项目资料')}</div>`).join('')
- return out+callout('./#era=plan','查看世界规划线','点选施工与研究中的项目','route','#a97530')
+ return out+callout('./#era=plan','查看世界规划线','点选施工与研究中的项目','route','#a97530')+aside('历史区间和规划走向均为示意。对照图使用本册收录的现代站序，车站和走向可能已经改变。')+'</section>'
 }
+
 function kindchips(ids=[]){
  return `<div class="pills filterset">${key('type','', '全部','pill '+(P.type==null?'ison':''))}${d.ks.filter(k=>!ids.length||ids.some(i=>d.l[i][1]===k)).map(k=>key('type',k,`<i style="background:${colors(k)}"></i>${className(k)}`,'pill '+(P.type===String(k)?'ison':''))).join('')}</div>`
 }
@@ -164,7 +201,7 @@ function homeView(){
  else if(v==='b'||v==='g'){
   net.coloring=v==='g'?'reg':'op'
   const ids=v==='g'?d.gs:d.bs
-  body=aside(v==='g'?'按站点所在区域浏览。跨区域的线路会在多个地区出现。':local()?'按线路表标注的站点管辖局分组，另列跨境区段。跨局列车只列作关联记录。':'按线路资料署名分组，同一集团可能包含多家运营公司。')+feed(ids.map(i=>({k:v,i})))
+  body=(cohorts(v).length>=2?head(v==='b'?verb()+'目录':'地区目录',ids.length,tile('groupPair','','对比'+(v==='b'?verb():'地区'),'columns-2','primary')):'')+aside(v==='g'?'按站点所在区域浏览。跨区域的线路会在多个地区出现。':local()?'按线路表标注的站点管辖局分组，另列跨境区段。跨局列车只列作关联记录。':'按线路资料署名分组，同一集团可能包含多家运营公司。')+feed(ids.map(i=>({k:v,i})))
  }else if(v==='t'){
   const terms=Array.from(new Set(d.t.map(t=>t[0].match(/^[A-Za-z]+/)?.[0]).filter(Boolean)))
   const ids=d.t.map((_,i)=>i).filter(i=>!P.prefix||d.t[i][0].startsWith(P.prefix))
@@ -179,6 +216,99 @@ function homeView(){
  }
  return intro+tabs(v)+block(body)
 }
+const mixColors=['#647b8e','#116fb5','#c24e24','#7850a7']
+function cohorts(k){
+ const groups=k==='b'?d.bs:d.gs
+ const source=k==='b'?d.ops:d.regions
+ return groups.filter(g=>source.get(g)?.some(i=>!['trip','track'].includes(d.l[i][8])))
+}
+function pairGroups(k,id){
+ const options=cohorts(k)
+ if(options.length<2)return
+ const a=options.includes(id)?id:k==='b'&&local()&&options.includes('南昌')?'南昌':options[0]
+ let b=options.find(v=>v!==a)
+ if(k==='b'&&local()&&a==='南昌'&&options.includes('广州'))b='广州'
+ if(k==='g'&&local()&&a==='江西'&&options.includes('广东'))b='广东'
+ go({v:k,x:a,y:b})
+}
+function mixGroup(k,n){
+ const source=(k==='b'?d.ops:d.regions).get(n)||[]
+ const stationIDs=(k==='b'?d.comp:d.reg).get(n)||[]
+ const lines=source.filter(i=>!['trip','track'].includes(d.l[i][8]))
+ const stations=k==='b'&&!local()?[...new Set(lines.flatMap(i=>d.l[i][2]))]:stationIDs
+ const types=new Map()
+ for(const i of lines){
+  const key=d.l[i][1];types.set(key,(types.get(key)||0)+1)
+ }
+ return {lines,stations,types}
+}
+function compareView(){
+ const type=P.v,ops=type==='b',subject=ops?verb():'地区',localGroup=!ops||local()
+ const options=cohorts(type)
+ const pair=[P.x,P.y],titles=pair.map(v=>groupName(type,v))
+ const list=pair.map(v=>mixGroup(type,v))
+ const mask={line:new Uint8Array(d.l.length),station:new Uint8Array(d.s.length),colors:mixColors,titles,localGroup}
+ for(const [i,g] of list.entries()){
+  g.lines.forEach(j=>{mask.line[j]|=i+1})
+  g.stations.forEach(j=>{mask.station[j]|=i+1})
+ }
+ const overlap=localGroup?list[0].lines.filter(i=>mask.line[i]===3):d.priority.filter(j=>mask.station[j]===3)
+ const count=overlap.length
+ const lines=[...new Set(list.flatMap(v=>v.lines))],stations=[...new Set(list.flatMap(v=>v.stations))]
+ const only=P.only&&count>0
+ let act=lines,focus=stations
+ if(only){
+  if(localGroup){
+   act=overlap;const contain=new Set(act.flatMap(i=>d.l[i][2]))
+   focus=stations.filter(j=>contain.has(j))
+  }else{
+   focus=overlap;const contain=new Set(overlap.flatMap(j=>d.byLine[j]))
+   act=lines.filter(i=>contain.has(i))
+  }
+ }
+ active={active:act,stations:focus,mix:mask}
+ const metric=(name,a,b)=>{
+  const max=Math.max(a,b,1)
+  const bar=(n,i)=>`<div><i style="background:${mixColors[i]};width:${(n/max*100).toFixed(2)}%"></i></div>`
+  return `<div class="mix-count"><b>${fmt(a)}</b><span>${esc(name)}</span><b>${fmt(b)}</b></div><div class="mix-band">${bar(a,1)}${bar(b,2)}</div>`
+ }
+ function label(n){
+  const zh=groupName(type,n)
+  return zh!==n&&ops&&!local()?zh+' · '+n:zh
+ }
+ const select=(n,i)=>`<div class="mix-pick" style="--color:${mixColors[i+1]}"><label><span>${'AB'[i]}</span><select class="mix-select" data-member="${i}" aria-label="选择${subject} ${'AB'[i]}">${options.map((v,j)=>`<option value="${j}" ${v===n?'selected':''} ${v===pair[1-i]?'disabled':''}>${esc(label(v))}</option>`).join('')}</select></label>${key(type,n,'打开资料'+icon('chevron-right',13),'mix-next')}</div>`
+ const main=`<div class="mix-summary"><div class="mix-name"><span>${esc(titles[0])}</span><span>${esc(titles[1])}</span></div>
+ ${metric('线路记录',list[0].lines.length,list[1].lines.length)}
+ ${metric(ops&&local()?'管辖站点':'收录站点',list[0].stations.length,list[1].stations.length)}
+ ${d.ks.filter(k=>list.some(g=>g.types.has(k))).map(k=>metric(className(k),list[0].types.get(k)||0,list[1].types.get(k)||0)).join('')}</div>`
+ const intro=title(subject+'对比',localGroup?'哪些线路在两组内都有站点':'两家运营方的网络在哪里相遇',badge('columns-2','#196caf',21))
+ const rows=overlap.map(i=>({k:localGroup?'l':'s',i}))
+ const hint=localGroup?'紫色线路在两组内都有站点记录。站点分别按所属地区或铁路局着色。':'紫色站点出现在双方的线路记录中。相近的站名或地理位置不自动合并。'
+ const text=(ops&&!local()?'运营方按资料原始署名分组。':'')+'同一线路可以有多种停站方案。推算的邻近站序未计入，统计只反映本册收录范围。'
+ const heading=localGroup?'双方关联的线路':'共同站点'
+ const button=count?tile('intersect','',only?'恢复两组':'聚焦交集',only?'rotate-ccw':'locate-fixed'):''
+ return block(back('回到'+subject+'目录'),intro,`<div class="mix-form">${pair.map(select).join('')}</div>`,main,head(heading,count,button),aside(hint,'info'),feed(rows,localGroup?'未找到双方都有关联的线路记录。':'本册暂未匹配到共同站点。'),aside(text,'database'))
+}
+function wireCompare(){
+ const opts=cohorts(P.v)
+ for(const el of $$('.mix-select')){
+  el.onchange=()=>{
+   const member=+el.dataset.member
+   const name=opts[+el.value]
+   if(name)go({v:P.v,x:member?P.x:name,y:member?name:P.y},true)
+  }
+ }
+}
+function paintCompare(){
+ const {titles,localGroup,colors}=active.mix
+ const token=(t,k)=>`<span style="--c:${colors[k]}" title="${esc(t)}"><i></i>${esc(t)}</span>`
+ $('#viewmode').innerHTML=`<div class="mix-legend">${token(titles[0],1)}${token(titles[1],2)}${token(localGroup?'共同线路':'共同站',3)}</div>`
+ $('#legendbox').innerHTML=''
+ $('#zoomers').innerHTML=ico('zoom','plus','放大',1)+ico('zoom','minus','缩小',-1)+ico('fit','locate-fixed','回到当前全图')+ico('focus','maximize','专注示意图')
+ net.coloring='lines'
+ net.set(d,active)
+}
+
 function groupView(k,g){
  const ls=(k==='b'?d.ops:d.regions).get(g)||[],all=ofKind(ls),ss=(k==='b'?d.comp:d.reg).get(g)||[]
  const stationSet=new Set(ss)
@@ -190,7 +320,8 @@ function groupView(k,g){
  if(!local()&&k==='b'&&g!==n)b+='<p class="nbhint">'+esc(g)+'</p>'
  if(d.cn&&g==='江西')b+=callout('./#hub=ganzhou','赣州铁路枢纽','赣州、赣州西及长赣高铁规划','git-branch','#168578')
  const filtered=v==='s'?group:all
- b+=groupTowns(ss)
+ if(cohorts(k).length>=2&&cohorts(k).includes(g))b+='<div class="pills">'+tile('groupPair',g,'对比'+(k==='b'?verb():'地区'),'columns-2','primary')+'</div>'
+b+=groupTowns(ss)
  const detail=v==='l'?kindchips(ls):''
  return block(b)+tabs(v,[['l','线路'],['s','车站']])+block(detail+feed(filtered.map(i=>({k:v,i}))))
 }
@@ -237,7 +368,7 @@ function journey(kind,i){
   if(r[7]&&d.ops.has(r[7]))linked+=callout(packURL(cc,'b',r[7]),codeName(r[7],cc),'同一运营方的其他线路','building-2','#7853ac')
   if(r[11]&&/^https:\/\//.test(r[11]))linked+=link(r[11],'查阅线路资料')
  }
- const extras=`<div class="pills">${tile('play','','逐站巡游','circle-play','primary') }${!train&&d.t.length?tile('pairline',i,'查沿线两站','arrow-left-right'):''}${!train&&r[6]>=0?`<a href="${esc(worldHash('track',r[6]))}" class="pill">${icon('map',15)}看轨道</a>`:''}</div>`
+ const extras=`<div class="pills">${tile('play','','逐站巡游','circle-play','primary') }${!train&&d.t.length?tile('pairline',i,'查沿线两站','arrow-left-right'):''}${!train?tile('connectLine',i,'看线路关系','route'):''}${!train&&r[6]>=0?`<a href="${esc(worldHash('track',r[6]))}" class="pill">${icon('map',15)}看轨道</a>`:''}</div>`
  const caption=train?today()+'。时刻旁的 +1 指列车出发的次日。':notes(r)
  return start+block(intro,extras,aside(caption,train?'clock-3':'info'),head(train?'列车停站':'沿线站点',seq.length,train?'<small class="rrtimes">到达　　开车</small>':km?'<small>线路里程标</small>':''),chain(seq,clock,km,ink,r[8]),linked)
 }
@@ -263,7 +394,7 @@ function stationView(j){
  const a=d.s[j],ls=d.byLine[j],ts=d.byTrain[j],list=[...new Set(ls.flatMap(i=>d.l[i][2]).concat([j]))]
  const info=[a[4],codeName(a[3],cc),a[1],a[2]&&a[2]!==a[0]?a[2].slice(0,58):''].filter(Boolean).join(' · ')
  const same=d.priority.filter(i=>i!==j&&simple(d.s[i][0]).startsWith(simple(a[0]).replace(/[西东南北]$/,''))).slice(0,5)
- const keys=`<div class="pills">${ts.length?tile('timetable','',ts.length+' 车次','clock-3','primary'):''}${a[4]?tile('g',a[4],a[4],'map-pin'):''}${a[3]&&d.ops.has(a[3])?tile('b',a[3],codeName(a[3],cc),'building-2'):''}${a[7]>=0?`<a href="${esc(worldHash('stop',a[7]))}" class="pill">${icon('map',15)}世界图</a>`:''}</div>`
+ const keys=`<div class="pills">${ts.length?tile('timetable','',ts.length+' 车次','clock-3','primary'):''}${tile('connect',j,'从本站查两站','route')}${a[4]?tile('g',a[4],a[4],'map-pin'):''}${a[3]&&d.ops.has(a[3])?tile('b',a[3],codeName(a[3],cc),'building-2'):''}${a[7]>=0?`<a href="${esc(worldHash('stop',a[7]))}" class="pill">${icon('map',15)}世界图</a>`:''}</div>`
  active={active:ls,stations:list,pin:j}
  if(!ls.length&&ts.length){
   const next=[...new Set(ts.slice(0,20).flatMap(([id,i])=>d.t[id][1].slice(Math.max(i-1,0),i+2)))]
@@ -309,7 +440,7 @@ function searchUI(){
  const message=local()?'搜 赣州、京九、G1、南昌局…':'搜索车站、线路、地区、运营方…'
  $('#qbox').innerHTML=icon('search',18)+`<input id="nq" type="search" role="searchbox" placeholder="${message}" spellcheck="false" autocomplete="off" aria-label="搜索分册" maxlength="70" value="${esc(query)}"><kbd>/</kbd>`
  const el=$('#nq')
- $('#pick').hidden=!d.t.length
+ $('#pick').hidden=false
  $('#pick').innerHTML=icon('arrow-left-right',18)+'两站'
  el.oninput=e=>{
   if(e.isComposing)return
@@ -346,56 +477,150 @@ function help(){
  const texts=`<h3>${esc(meta.name)} · ${esc(d.date)}</h3><p>彩线由站点顺序连接。弯折和间距为阅读而简化，不代表轨道几何、实际距离或行车速度。列车图标以匀速跨站巡游，不等于实时位置。</p>${s1}<h3>资料与范围</h3><p>收录的线路、站点、班次可包括历史或季节性服务。各地公开资料详略不同，未列出不表示当地没有铁路。跨区线路可能同时出现在几个地区。站名、运营名称和译名可能存在异写。</p>${(d.links||[]).map(([n,u])=>`<p>${link(u,n)}</p>`).join('')}<p>${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')} · ODbL 1.0。使用自然地球 Natural Earth 的地区名称、LopoRail 与 RailGlobe 的开放资料。经整理、对齐与重绘。</p>${callout('./data-world.html','数据、许可和下载','完整来源与处理说明','database')}`
  dialog('关于这本分册','<div class="aboutnb">'+texts+'</div>')
 }
-let pairA='',pairB='',linePick=null
-function twoPoints(j,ls){
+let pairA='',pairB='',linePick=null,pairIds=[null,null],guideMemo=null
+const recordName=j=>[d.s[j][4],d.s[j][1],codeName(d.s[j][3],cc),d.byLine[j].length?routeName(d.l[d.byLine[j][0]]):''].filter(Boolean).join(' · ')
+function pairURL(a,b,view='routes',pairs=[]){
+ const qs=new URLSearchParams({c:cc,view,from:a,to:b})
+ if(pairs.length)qs.set('trains',pairs.join('-'))
+ return (location.origin+location.pathname)+'#'+qs
+}
+function guide(){
+ if(guideMemo?.code===cc)return guideMemo
+ const stations=d.s.map((v,j)=>({
+  name:v[0],aliases:[...d.si[j].slice(1),...String(v[1]||'').split('.'),...String(v[2]||'').split(/\s*·\s*/),...v[0].split(/\s+/).filter(k=>/[\u3400-\u9fff]/.test(k))],
+  detail:recordName(j)
+ }))
+ const lines=d.l.map(r=>({
+  name:routeName(r),seq:r[2],skip:['trip','track'].includes(r[8]),color:colors(r[1]),
+  info:[r[7]?opn(r[7]):'',className(r[1]),origin(r)].filter(Boolean).join(' · ')
+ }))
+ const normalize=t=>simple(t).replace(/駅$/,'')
+ return guideMemo=makeGuide({code:cc,label:meta.name,stations,lines,normalize,priority:d.priority,
+  note:local()?'含线路所与非客运站。':'附近轨道与旅程沿途的推算站点不参与连接。',
+  onStation:j=>go({s:j}),onLine:(i,at)=>go({l:i,at}),onTimes:d.t.length?(a,b)=>twoPoints(a,null,b):null,onShare:pairURL})
+}
+function compareRoutes(a,b,line){
+ pause()
+ if(pop.open)pop.close()
+ openLinks(guide(),a,b,line)
+}
+function lineBetween(i){
+ const row=d.l[i],seq=row[2],to=seq.findLast?seq.findLast(j=>j!==seq[0]):[...seq].reverse().find(j=>j!==seq[0])
+ if(['trip','track'].includes(row[8]))return compareRoutes(seq[0])
+ return compareRoutes(seq[0],to,i)
+}
+function guessId(z){
+ if(pairIds[z]!=null)return pairIds[z]
+ const raw=z?pairB:pairA
+ const matches=raw?guide().match(raw).exact:[]
+ return matches.length===1?matches[0]:null
+}
+function twoPoints(j,ls,end,init=[]){
+ pause();closeLinks()
  linePick=ls??null
- pairA=j==null?'':sname(j);pairB=''
+ pairIds=[j??null,end??null]
  if(ls!=null){
   const arr=d.l[ls][2].filter(id=>d.byTrain[id].length)
-  if(arr.length>1){pairA=sname(arr[0]);pairB=sname(arr.at(-1))}
+  if(arr.length>1)pairIds=[arr[0],arr.at(-1)]
  }
- const sugg=side=>`<label><small>${side?'到达站':'出发站'}</small><input type="text" id="pair${side}" autocomplete="off" enterkeyhint="search" placeholder="站名或代码" maxlength="64" value="${esc(side?pairB:pairA)}"></label>`
- dialog('两站直达',`<div class="pairbox">${sugg(0)}${ico('swap','arrow-left-right','交换出发站和到达站')}${sugg(1)}</div><div id="suggestion"></div><div id="direct"></div>`)
+ ;[pairA,pairB]=pairIds.map(k=>k==null?'':sname(k))
+ const sugg=side=>`<label><small>${side?'到达站':'出发站'}</small><input type="text" id="pair${side}" autocomplete="off" enterkeyhint="search" placeholder="站名或代码" maxlength="130" value="${esc(side?pairB:pairA)}"><small class="pair-detail"></small></label>`
+ dialog('两站之间',linkTabs(true)+`<div class="pairbox">${sugg(0)}${ico('swap','arrow-left-right','交换出发站和到达站') }${sugg(1)}</div><div id="suggestion"></div><div id="direct"></div>`)
+ $('[data-lnk="routes"]',pop).onclick=()=>compareRoutes(guessId(0),guessId(1))
  for(const z of [0,1]){
   const q=$('#pair'+z)
-  q.onfocus=()=>suggest(z)
-  q.oninput=()=>{if(z===0)pairA=q.value.trim();else pairB=q.value.trim();suggest(z);calculatePair()}
-  q.onkeydown=e=>{if(!e.isComposing&&e.key==='Enter'){e.preventDefault();$('#suggestion button')?.click()}}
+  q.onfocus=()=>{q.select();suggest(z)}
+  q.oninput=()=>{pairIds[z]=null;if(z===0)pairA=q.value.trim();else pairB=q.value.trim();if(!z||pairA)sort='time';suggest(z);calculatePair()}
+  q.onkeydown=e=>{if(!e.isComposing&&e.key==='Enter'){e.preventDefault();$('#suggestion button[data-k="suggest"]')?.click()}}
  }
- calculatePair();$('#pair'+(pairA?1:0)).focus()
+ calculatePair(init)
+ if(!(pairA&&pairB)&&(!small()||pairA))$('#pair'+(pairA?1:0)).focus()
 }
 function findIds(raw){
  const q=simple(raw)
  if(!q)return []
- const a=[],b=[]
- for(const i of d.priority){
-  if(!d.byTrain[i].length)continue
-  const [n,c,alias,orig]=d.si[i]
-  if(n===q||c===q||alias===q||orig===q)a.push(i)
-  else if(n.startsWith(q)||alias.startsWith(q)||n.includes(q)||alias.includes(q))b.push(i)
- }
- return [...a,...b]
+ const arr=guide().match(q,80)
+ return arr.hits.filter(j=>d.byTrain[j].length)
 }
 function suggest(z){
  const raw=z?pairB:pairA
  const arr=raw?findIds(raw):(linePick!=null?d.l[linePick][2]:d.priority).filter(j=>d.byTrain[j].length)
- $('#suggestion').innerHTML=`<div class="pills filterset">${arr.slice(0,13).map(j=>key('suggest',j,esc(sname(j)),'pill',String(z))).join('')}</div>`
+ const same=arr.filter(j=>d.si[j].includes(simple(raw)))
+ const names=arr.slice(0,11).map(j=>key('suggest',j,esc(sname(j))+(same.length>1&&same.includes(j)?' · '+esc(recordName(j)):'') ,'pill',String(z))).join('')
+ $('#suggestion').innerHTML=`<div class="pills filterset">${names}</div>`
 }
-function calculatePair(){
- const out=$('#direct'),a0=findIds(pairA),b0=findIds(pairB)
- if(!pairA||!pairB){out.innerHTML=aside('选择站名查看同一车次的直达记录。未指定日期，不提供售票或换乘方案。');return}
- const exact=(arr,raw)=>arr.filter(i=>d.si[i].includes(simple(raw)))
- const a=exact(a0,pairA),b=new Set(exact(b0,pairB))
- if(!a.length||!b.size){out.innerHTML=blank('请从候选中选择一个有时刻记录的站名。');return}
- const r=[]
- for(const i of a)for(const [id,t] of d.byTrain[i]){
-  const [,seq,m]=d.t[id],z=seq.findIndex((j,n)=>n>t&&b.has(j))
-  if(z>t)r.push([id,t,z,m[2*t+1]%1440,m[2*z]-m[2*t+1]])
+function calculatePair(init=[]){
+ const out=$('#direct'),a=guessId(0),b=guessId(1)
+ const bridge=tile('toRoutes','','查线路关系','route')
+ for(const [z,j]of [a,b].entries()){
+  const info=$('#pair'+z).nextElementSibling
+  info.textContent=j==null?'':recordName(j)
+  info.title=info.textContent
  }
- r.sort((a,b)=>(sort==='duration'?a[4]-b[4]:0)||a[3]-b[3])
- out.innerHTML=head('直达车次',r.length,tile('order','',sort==='duration'?'按时间排序':'按耗时排序','clock'))+aside(today())+(r.length?r.map(([i,t,b])=>trainRow(i,t,b)).join(''):blank('未查到这两个站之间的直达记录。'))
+ if(!pairA||!pairB){
+  const picks=local()&&(!pairA||a!=null&&sname(a)==='赣州西')?tile('ganzhouPair','','赣州西 → 深圳北','train-front'):''
+  out.innerHTML=aside('选择站名，查看同一车次的直达记录。时刻取自本册的资料快照。')+'<div class="pills">'+picks+bridge+'</div>'
+  return
+ }
+ if(a==null||b==null){
+  const z=a==null?0:1,name=z?pairB:pairA
+  const candidates=guide().match(name).exact.filter(j=>d.byTrain[j].length)
+  if(candidates.length===1){pairIds[z]=candidates[0];return calculatePair(init)}
+  out.innerHTML=blank(candidates.length?'存在同名车站，请从上方候选中选择。':'请从候选中选择有时刻记录的站名。')+bridge;return
+ }
+ $('#suggestion').innerHTML=''
+ if(a===b){out.innerHTML=aside('请选择不同的车站。');return}
+ const r=directSegments(d.t,d.byTrain,[a],[b])
+ r.sort((a,b)=>(sort==='duration'?a[4]-b[4]:0)||a[3]-b[3]||a[0]-b[0])
+ const actions=`<div class="pills lc-tools">${r.length>1?tile('contrast','','对比停站','columns-2','primary'):''}${bridge}${tile('linktimes','','复制链接','share-2')}</div>`
+ const list=()=>r.map(([i,t,b])=>trainRow(i,t,b)).join('')
+ out.innerHTML=actions+'<div id="paircompare"></div>'+head('直达车次',r.length,r.length?tile('order','',sort==='duration'?'按时间排序':'按耗时排序','clock'):'')+aside(today())+(r.length?list():blank('这份时刻样本里没有两站间的直达记录。'))
+ const share=$('[data-k="linktimes"]',out)
+ let chosen=[],expanded=false
+ share.onclick=()=>sharePair(share,pairURL(a,b,'times',expanded?chosen.map(v=>r[v][0]):[]))
+ const toggle=$('[data-k="contrast"]',out)
+ if(!toggle)return
+ const sorted=r.map((_,i)=>i).sort((x,y)=>r[x][4]-r[y][4])
+ const short=local()&&sname(a)==='赣州西'&&sname(b)==='深圳北'
+ const initial=init.length===2?init.map(i=>r.findIndex(t=>t[0]===i)):short?['G269','G2723'].map(n=>r.findIndex(v=>d.t[v[0]][0]===n)):[-1,-1]
+ chosen=initial.every(i=>i>=0)&&initial[0]!==initial[1]?initial:[sorted[0],sorted.at(-1)]
+ const box=$('#paircompare')
+ function compare(){
+  const data=chosen.map(v=>segmentData(d.t,r[v]))
+  const labels=['A','B'],inks=['#116eab','#bd4e25']
+  const dur=Math.max(...data.map(d=>d.duration),1)
+  const diff=data[1].duration-data[0].duration
+  const shared=data.map(rec=>new Set(rec.via.map(u=>u.j)))
+  const same=[...shared[0]].filter(j=>shared[1].has(j))
+  const label=diff===0?'区间用时相同':(diff>0?'A 比 B':'B 比 A')+' 少用 '+duration(Math.abs(diff))
+  const opt=z=>r.map(([i,start,end,min,dt],p)=>{
+   const txt=d.t[i][0]+' · '+time(min)+' 开 · '+duration(dt)+' · 中途 '+(end-start-1)+' 站'
+   return `<option value="${p}" ${chosen[z]===p?'selected':''} ${p===chosen[1-z]?'disabled':''}>${esc(txt)}</option>`
+  }).join('')
+  const tm=(m,t0)=>time(m)+(Math.floor(m/1440)>Math.floor(t0/1440)?' +'+(Math.floor(m/1440)-Math.floor(t0/1440)):'')
+  const single=(rec,z)=>{
+   const stops=rec.via.map(({j,minute,depart})=>`<button class="lc-halt ${shared[1-z].has(j)?'both':''}" ${attr('s',j)}><b>${esc(sname(j))}</b> ${tm(minute,rec.t0)}${depart>minute?'<small>停 '+(depart-minute)+' 分</small>':''}</button>`).join('')
+   const dots=rec.via.map(t=>`<i title="${esc(sname(t.j))} · ${tm(t.minute,rec.t0)}" style="left:${(t.fraction*100).toFixed(4)}%"></i>`).join('')
+   const bar=`<div class="lc-axis"><div style="width:${Math.max(.01,rec.duration/dur*100).toFixed(3)}%">${dots}</div></div>`
+   const info=`<div class="lc-key"><b>${time(rec.t0)} 开</b><em>${duration(rec.duration)}</em><b>${tm(rec.t1,rec.t0)} 到</b></div>`
+   return `<section class="lc-rec" style="--lc:${inks[z]}"><label><span>${labels[z]}</span><select id="comp${z}" aria-label="选择车次 ${labels[z]}">${opt(z)}</select></label>
+    ${info}${bar}<div class="lc-halts">${rec.via.length?'<b>中途 '+rec.via.length+' 站</b>'+stops:'<b>中途无停站记录</b>'}</div>
+    ${key('t',rec.i,esc(rec.name)+' · 看完整停站'+icon('chevron-right',14),'lc-open',a)}</section>`
+  }
+  box.innerHTML=`<div class="lc-stack"><div class="lc-top" role="status"><strong>${esc(label)}</strong><span>共同中间站 ${same.length} 座</span></div>${data.map(single).join('')}<div class="lc-legend">横线长度表示区间用时，圆点表示中间停站。两车共停的中间站用绿色标记。</div></div>`
+  for(let z=0;z<2;z++)$('#comp'+z).onchange=e=>{chosen[z]=+e.target.value;compare();$('#comp'+z).focus({preventScroll:true})}
+ }
+ toggle.onclick=()=>{
+  expanded=!expanded
+  toggle.innerHTML=icon('columns-2',16)+(expanded?'收起对比':'对比停站')
+  toggle.setAttribute('aria-expanded',String(expanded))
+  if(expanded)compare();else box.innerHTML=''
+ }
+ if(init.length===2&&initial.every(i=>i>=0))toggle.click()
 }
+
 function updateFig(){
+ if(active.mix)return paintCompare()
  const trip=!!run,arr=d.ks.filter(k=>active.active.some(i=>d.l[i][1]===k))
  $('#viewmode').innerHTML=trip?`<div class="floattext" style="--rail:${run.ink}"><i></i><b>${esc(run.train?d.t[run.i][0]:routeName(d.l[run.i]))}</b><span>逐站示意</span></div>`:`<div class="modesnb">${[['lines','线路'],['reg','地区'],['op',verb()]].map(([v,n])=>key('paint',v,n,net.coloring===v?'active':'')).join('')}</div>`
  const legend=$('#legendbox')
@@ -475,11 +700,15 @@ function cleanState(q){
   const val=k==='t'&&d.no.has(simple(q[k]||''))&&/[a-z]/i.test(q[k])?d.no.get(simple(q[k])):q[k]
   if(!invalid(val)&&/^\d+$/.test(val)&&d[k][+val]){
    p[k]=+val;p.v=k
-   if(k==='t'&&!invalid(q.at)&&d.t[p.t][1].includes(+q.at))p.at=+q.at
+   if((k==='t'||k==='l')&&!invalid(q.at)&&(k==='t'?d.t[p.t][1]:d.l[p.l][2]).includes(+q.at))p.at=+q.at
    return p
   }
  }
- if(!invalid(q.u)&&/^\d+$/.test(q.u)&&d.cities?.[+q.u]){p.u=+q.u;p.v=['l','s','u'].includes(q.v)?q.v:(d.cities[p.u][5].length?'u':'s');return p}
+ if((v==='b'||v==='g')&&q.x&&q.y&&q.x!==q.y){
+ const options=cohorts(v)
+ if(options.includes(q.x)&&options.includes(q.y))return {...p,x:q.x,y:q.y,only:q.only==='1'?'1':''}
+}
+if(!invalid(q.u)&&/^\d+$/.test(q.u)&&d.cities?.[+q.u]){p.u=+q.u;p.v=['l','s','u'].includes(q.v)?q.v:(d.cities[p.u][5].length?'u':'s');return p}
  if(d.reg.has(q.g))p.g=q.g
  else if(d.ops.has(q.b))p.b=q.b
  if(v==='s'&&q.service)p.service='1'
@@ -507,14 +736,15 @@ function redraw(){
  pause();player.hidden=true;run=null;bag=[];active=null;last=-1;pos=0;net.coloring='lines'
  let html=''
  if(query)return showResults()
- if(P.s!=null)html=stationView(P.s)
+ if(P.x&&P.y)html=compareView()
+ else if(P.s!=null)html=stationView(P.s)
  else if(P.t!=null)html=journey('t',P.t)
  else if(P.l!=null)html=journey('l',P.l)
  else if(P.u!=null)html=cityView(P.u)
  else if(P.g)html=groupView('g',P.g)
  else if(P.b)html=groupView('b',P.b)
  else html=homeView()
- pages.innerHTML=html;pages.scrollTop=0;series()
+ pages.innerHTML=html;pages.scrollTop=0;series();if(P.x&&P.y)wireCompare()
  const tab=$('.ntabs [aria-pressed="true"]');if(tab)tab.parentElement.scrollLeft=tab.offsetLeft-tab.parentElement.offsetWidth*.4
  const q=$('#dest')
  if(q){
@@ -528,11 +758,11 @@ function redraw(){
   const ix=P.at!=null?Math.max(0,run.seq.indexOf(P.at)):0
   seek(ix,ix>0)
  }
- const n=P.u!=null?d.cities[P.u][0]:P.s!=null?sname(P.s):P.t!=null?d.t[P.t][0]:P.l!=null?routeName(d.l[P.l]):P.g||P.b||''
+ const n=P.x&&P.y?groupName(P.v,P.x)+' × '+groupName(P.v,P.y):P.u!=null?d.cities[P.u][0]:P.s!=null?sname(P.s):P.t!=null?d.t[P.t][0]:P.l!=null?routeName(d.l[P.l]):P.g||P.b||''
  document.title=(n?n+' · ':'')+meta.name+' · 世界铁道图鉴'
 }
 async function navigate(){
- const id=++token;pause();clearTimeout(typing)
+ const id=++token;pause();closeLinks();clearTimeout(typing)
  const arg=location.hash.slice(1),q=Object.fromEntries(new URLSearchParams(arg))
  const section=Object.hasOwn(shelf,q.c)?q.c:cc||'CN'
  if(shelf[section]?.link){location.href=shelf[section].link;return}
@@ -546,6 +776,14 @@ async function navigate(){
   ui();redraw()
   $('#boot').hidden=true
   if(arg==='books')books()
+  else if(q.view==='routes'||q.view==='times'){
+   const endpoints=readPair(new URLSearchParams(arg),d.s.length)
+   if(endpoints){
+    const [a,b]=endpoints
+    if(q.view==='times'&&d.t.length)twoPoints(a,null,b,/^\d+-\d+$/.test(q.trains)?q.trains.split('-').map(Number):[])
+    else compareRoutes(a,b)
+   }
+  }
  }catch(e){
   console.warn('分册载入失败',e.message)
   $('#boot').innerHTML=`<b>暂时无法展开分册</b>${key('reload','','重新载入','pill')}<a href="./">返回世界图</a>`
@@ -561,7 +799,7 @@ function drive(k,id='',z=''){
  if(k==='home')return go({})
  if(k==='back'){
   if(history.state?.notebook&&history.state.back!==location.hash){history.back();return}
-  return go({v:P.g?'g':P.b?'b':P.t!=null?'t':'l'})
+  return go({v:P.x?P.v:P.g?'g':P.b?'b':P.t!=null?'t':'l'})
  }
  if(k==='share')return share()
  if(k==='clear')return resetQuery()
@@ -606,15 +844,39 @@ function drive(k,id='',z=''){
  if(k==='timetable'){
   const el=$('.passenger');if(small())sheet.classList.add('enlarged');requestAnimationFrame(()=>{if(el)pages.scrollTop=el.offsetTop;net.request()});return
  }
+ if(k==='groupPair')return pairGroups(P.g?'g':P.b?'b':P.v,id)
+if(k==='intersect'&&P.x&&P.y)return go({...P,only:P.only?'':'1'},true)
+if(k==='trend'){
+  $('#graphs').innerHTML=graph(+id);series();$('#graphs [aria-pressed=true]')?.focus({preventScroll:true});return
+ }
+ if(k==='memory'){
+  const target=document.getElementById(id)
+  if(small())sheet.classList.add('enlarged')
+  requestAnimationFrame(()=>{if(target)pages.scrollTop=target.offsetTop-($('.ntabs')?.offsetHeight||40)-9})
+  return
+ }
+ if(k==='todaysPair')return compareRoutes(...id.split(',').map(Number))
  if(k==='sort'){sort=sort==='time'?'duration':'time';updateBoard();return}
  if(k==='order'){sort=sort==='time'?'duration':'time';calculatePair();return}
- if(k==='pick')return twoPoints(id===''?P.s:+id)
+ if(k==='ganzhouPair'){
+  return twoPoints(d.s.findIndex(v=>v[0]==='赣州西'),null,d.s.findIndex(v=>v[0]==='深圳北'),['G269','G2723'].map(n=>d.t.findIndex(t=>t[0]===n)))
+ }
+ if(k==='connect')return compareRoutes(+id)
+ if(k==='connectLine')return lineBetween(+id)
+ if(k==='toRoutes')return compareRoutes(guessId(0),guessId(1))
+ if(k==='pick'){
+  const a=id===''?P.s:+id
+  if(!d.t.length||a!=null&&!d.byTrain[a].length)return a==null&&P.l!=null?lineBetween(P.l):compareRoutes(a)
+  return twoPoints(a)
+ }
  if(k==='pairline')return twoPoints(null,+id)
  if(k==='swap'){
+  pairIds.reverse()
   ;[pairA,pairB]=[pairB,pairA];$('#pair0').value=pairA;$('#pair1').value=pairB
   $('#suggestion').innerHTML='';calculatePair();return
  }
  if(k==='suggest'){
+  pairIds[+z]=+id
   if(+z===0)pairA=sname(+id);else pairB=sname(+id)
   $('#pair'+z).value=sname(+id);$('#suggestion').innerHTML='';calculatePair()
   if(!pairB)$('#pair1').focus()
@@ -630,13 +892,13 @@ document.addEventListener('click',e=>{
 })
 pop.addEventListener('click',e=>{if(e.target===pop){const b=pop.getBoundingClientRect();if(e.clientX<b.x||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)pop.close()}})
 document.addEventListener('keydown',e=>{
- if(e.target.matches('input,select,textarea')||pop.open)return
+ if(e.target.matches('input,select,textarea')||pop.open||$('#linkdlg')?.open)return
  if(e.key==='/'){e.preventDefault();$('#nq')?.focus()}
  if(e.key==='Escape'){
   if(searching)resetQuery()
   else if($('#layout').classList.contains('maximized'))$('#layout').classList.remove('maximized')
   else if(sheet.classList.contains('enlarged'))sheet.classList.remove('enlarged')
-  else if(run||P.g||P.b||P.s!=null)drive('back')
+  else if(run||P.g||P.b||P.s!=null||P.x)drive('back')
  }
  if(e.key===' '&&e.target===document.body&&run){e.preventDefault();play()}
 })

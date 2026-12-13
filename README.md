@@ -4,12 +4,23 @@
 
 这是独立制作的中文铁路图鉴。开源版采用公共交通线路示意图。站间距离、转角和图上位置经过简化，不能用于定位、导航或判断实际行车时间。
 
+[打开世界图](https://samar1tan.github.io/World-Rail-Atlas/) · [浏览 40 本分册](https://samar1tan.github.io/World-Rail-Atlas/network.html#books)
+
 ## 试试这几条路线
 
 - **日本**　从「日本篇」进入关东、东京都和银座线。切到 1927 年的四站区间，再回到全线看换乘。打开运营公司视图，可以比较 JR 和私铁的网络。
 - **中国铁路**　搜索「赣州」进入枢纽，查看京九铁路、昌赣高铁和赣深高铁。打开赣州西，输入深圳北查看资料收录的直达车次。线路表另含技术站和线路所。
 - **德国**　在分册中搜索「柏林中央站」，打开一趟列车，再看沿途车站。可用中文和当地名称检索部分主要车站。
 - **世界**　对比高速、夜行和山地列车的线路、耗时与高程。进入城市轨道图，可以按年代查看已收录的区段。
+
+## 两站、两家运营方、两个年代
+
+- [赣州西到深圳北](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&view=times&from=4224&to=3088&trains=178-1612)可以对比 G269 和 G2723 的区间时间和中间停站。下拉菜单可换成其他车次。
+- [涩谷到浅草](https://samar1tan.github.io/World-Rail-Atlas/japan.html#view=routes&from=3445&to=3162)可以展开银座线的站序。从中间站进入线路或车站卡片，查看换乘和运营公司。
+- [南昌局和广州局](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CN&v=b&x=南昌&y=广州)按铁路局对照站点归属和关联线路。[瑞士铁路](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=CH&v=b&x=SBB&y=BLS)可以看两家运营方的共同站点。
+- [中老铁路](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=LA&v=h)把通车与开行国际客车分开记录，附出处与站序对照。[德国铁路](https://samar1tan.github.io/World-Rail-Atlas/network.html#c=DE&v=h)还有里程和客货周转量图表。
+
+两站查询分成「线路关系」和「直达时刻」。前者用同一分册中的站点标识连接至多五段站序，双向比较，忽略步行换乘、方向和班次。后者只查收录的同一趟列车。两种视图都支持复制链接。出发前请核实上下客限制及实际运行安排。
 
 ## 收录范围
 
@@ -51,6 +62,8 @@ npm test
 | --- | --- |
 | `dist/index.html`、`dist/world/` | 世界图、站线检索、跨册检索、旅程巡游与各地统计 |
 | `dist/network.html`、`dist/world/notebook.js` | 分册目录、站序图、列车时刻与两站查询 |
+| `dist/world/connections.js`、`dist/world/links.js` | 两站关系、同名站选择和可展开的站序图 |
+| `dist/world/milestones.js` | 分册铁路史选录、资料出处和现代站序对照 |
 | `dist/japan.html`、`dist/data/` | 日本篇、线路和运营公司、历史对照与规划 |
 | [数据来源与下载](dist/data-world.html) | 来源、处理方式、许可、字段说明和完整数据分片 |
 | [测试](tests/) | 不依赖第三方测试框架的数据检查 |
