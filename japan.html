@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="日本铁道图鉴。沿线路图从日本全境深入 47 个都道府县与单条铁路，探访车站、运营公司、历史路网和未来计划。">
+<title>日本篇 · 世界铁道图鉴</title>
+<link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+<link rel="preload" href="./assets/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./assets/fuji.webp" as="image">
+<link rel="preload" href="./data/atlas.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="./style.css">
+<style>
+.world-link{display:inline-flex;align-items:center;gap:5px;text-decoration:none;color:#285579;background:#eef4f9;border-radius:9px;font-size:.88rem;font-weight:650;padding:8px 10px;margin-left:calc(-1 * clamp(20px,4.5vw,74px))}.world-link:hover{background:#ddebf6}#header:has(.world-link){gap:clamp(24px,4.8vw,83px)}
+@media(max-width:1210px){#header:has(.world-link){gap:21px}.world-link{margin:0;padding:7px}.world-link span{display:none}}
+@media(max-width:1020px){#header:has(.world-link){gap:10px}.world-link{background:transparent;margin:0;padding:5px}#header .searchbar{max-width:225px}}
+@media(max-width:760px){#header:has(.world-link){gap:2px}.world-link{width:31px;height:34px;margin:0 1px 0 0}#headtools{margin-left:0}}
+@media(max-width:390px){#header:has(.world-link) #headtools{gap:0}#header:has(.world-link) #logo>span{font-size:.94rem}.world-link{width:28px}#header:has(.world-link) #headtools button{width:31px}}
+@media(max-width:345px){#header:has(.world-link) #logo small{display:none}#header:has(.world-link) #logo>span{font-size:.87rem}#header:has(.world-link) #headtools button{width:27px}#header:has(.world-link) #logo{gap:4px}}
+</style>
+</head>
+<body>
+<header id="header">
+<button id="logo" data-act="home" aria-label="日本铁道图鉴，全国线路图"><img src="./assets/mark.svg" width="42" height="42" alt=""><span>日本铁道图鉴<small>JAPAN RAIL ATLAS</small></span></button>
+<a href="./" class="world-link" title="返回世界铁道图鉴" aria-label="返回世界图鉴"><svg viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9.7"/><ellipse cx="12" cy="12" rx="4.3" ry="9.7"/><path d="M2 12h20"/></svg><span>世界</span></a>
+<nav id="nav" aria-label="主导航"></nav>
+<div id="headtools"></div>
+</header>
+<main id="main">
+<section id="geo" aria-label="日本铁路交互线路图">
+<canvas id="canvas" role="application" tabindex="0" aria-label="可用方向键移动，按加减号缩放。可通过地区、线路索引与搜索浏览所有地点。"></canvas>
+<svg id="leads" aria-hidden="true"></svg>
+<div id="pins"></div>
+<div id="hint" hidden></div>
+</section>
+<div id="crumbs"></div>
+<div id="tools"></div>
+<div id="options" hidden></div>
+<div id="splitter" role="slider" aria-label="历史与现状的分界位置" aria-valuemin="5" aria-valuemax="95" aria-valuenow="50" tabindex="0" hidden><div id="handle"></div></div>
+<div id="mini"></div>
+<div id="credits"><button data-act="about">线路示意 · 国土交通省 · 数据来源</button></div>
+<aside id="side" class="panel" aria-label="地图浏览面板"></aside>
+<div id="toggle"></div>
+<div id="dock" class="panel" aria-label="时间轴"></div>
+<div id="stationbox"></div>
+<div id="notice" role="status" aria-live="polite"></div>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle"></dialog>
+<div id="load"><img src="./assets/mark.svg" width="50" height="50" alt=""><b>正在铺设日本铁路网…</b></div>
+<noscript>请启用 JavaScript 以浏览铁路地图。</noscript>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
