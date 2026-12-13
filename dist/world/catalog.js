@@ -22,7 +22,7 @@ export const day=n=>n>=1440?'+'+Math.floor(n/1440):''
 export const duration=n=>n>=60?Math.floor(n/60)+' 小时'+(n%60?' '+n%60+' 分':''):n+' 分'
 export function dataFor(cc){
  if(!shelf[cc]?.pack)throw Error('unknown chapter')
- if(!lookup.has(cc))lookup.set(cc,Promise.all([pull(shelf[cc].pack),ready]).then(([data])=>prepare(cc,data)).catch(e=>{lookup.delete(cc);throw e}))
+ if(!lookup.has(cc))lookup.set(cc,Promise.all([fetchGuide(cc),ready]).then(([data])=>prepare(cc,data)).catch(e=>{lookup.delete(cc);throw e}))
  return lookup.get(cc)
 }
 // Keep common directional aliases searchable even before the English display names load.
@@ -123,3 +123,63 @@ export function searchBook(d,raw,scope=''){
  if(!scope||scope==='b')for(const b of d.bs)if(simple(codeName(b,d.cc)+b+englishName(codeName(b,d.cc))+englishName(b)).includes(q)||q===simple(b+'铁路局'))put('b',b,simple(codeName(b,d.cc))===q||simple(englishName(codeName(b,d.cc)))===q||q===simple(b+'铁路局')?-12:simple(b)===q?1:8)
  return pattern.sort((a,b)=>a.score-b.score)
 }
+
+// The route index has all station IDs, train names and endpoint times.
+// Intermediate times arrive only for a train, a station board or a comparison.
+const activeClocks=new WeakMap()
+export async function fetchGuide(code){
+ const name=shelf[code].pack
+ if(name!=='cr'||typeof location==='undefined'||location.protocol==='file:')return pull(name)
+ try{return await pull('cr-net')}catch{return pull(name)}
+}
+export function inflateClocks(book,clock){
+ if(!book.clockId||clock.id!==book.clockId||clock.steps?.length!==book.t.length)throw Error('Timetable revision mismatch')
+ return clock.steps.map((values,i)=>{
+  if(values.length!==2*book.t[i][1].length-3)throw Error('Unexpected stop count')
+  let minute=book.firstMinute[i]
+  const times=[minute,minute]
+  for(const step of values){
+   if(!Number.isInteger(step)||step<0)throw Error('Invalid time step')
+   times.push(minute+=step)
+  }
+  if(minute!==book.firstMinute[i]+book.minutes[i])throw Error('Unexpected arrival time')
+  times.push(minute)
+  return times
+ })
+}
+async function readClocks(book){
+ let rows
+ try{rows=inflateClocks(book,await pull('cr-clock'))}
+ catch{
+  // The full, downloadable archive remains a fallback on a stale cache.
+  const source=await pull('cr')
+  if(source.date!==book.date||source.t.length!==book.t.length)throw Error('Unexpected timetable date')
+  rows=source.t.map(([name,stops,times],i)=>{
+   const t=book.t[i]
+   if(t[0]!==name||t[1].length!==stops.length||stops.some((j,k)=>t[1][k]!==j)||
+      times[1]!==book.firstMinute[i]||times.at(-2)-times[1]!==book.minutes[i])throw Error('Train record mismatch')
+   return times
+  })
+ }
+ rows.forEach((times,i)=>{book.t[i][2]=times})
+ book.clockId=null
+}
+export function ensureClocks(book){
+ if(!book.clockId)return Promise.resolve()
+ if(!activeClocks.has(book))activeClocks.set(book,readClocks(book).finally(()=>activeClocks.delete(book)))
+ return activeClocks.get(book)
+}
+
+// Late-arriving transliterations also become searchable in guides that are already open.
+if(typeof document!=='undefined')document.addEventListener('atlasnames',()=>{
+ for(const record of lookup.values())record.then(book=>{
+  book.si.forEach((terms,i)=>{
+   const alias=englishName(book.s[i][0])
+   if(alias)terms[4]=simple(alias)
+  })
+  book.li.forEach((terms,i)=>{
+   const line=book.l[i],n=simple(routeName(line)),k=simple(line[0])
+   terms[3]=strip(n)+' '+strip(k)+' '+simple(englishName(routeName(line)))+' '+simple(englishName(line[0]))
+  })
+ },()=>{})
+})

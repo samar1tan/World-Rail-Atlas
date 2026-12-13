@@ -258,3 +258,19 @@ html[lang=en] .timeLine .tick[data-id="3000"] span:after{font-size:.72rem}
  html[lang=en] .top .brand span{display:none}
  html[lang=en] .bar #toplinks a,html[lang=en] .bar #toplinks .ib{width:27px}
 }
+.timeStatus{display:flex;align-items:center;justify-content:center;gap:9px;padding:16px 10px;font-size:.9rem;min-height:58px;background:#f1f6fa;border-radius:10px;color:#395974;margin:12px 0}
+.timeStatus button{white-space:nowrap}
+.fetching .bar{cursor:progress}
+.loadingLinks{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;max-width:calc(100% - 22px);margin:5px auto 0;animation:showShortcuts .24s ease-out .55s both}
+.loadingLinks a,.loadingRetry{font-family:inherit;font-size:.84rem;font-weight:650;line-height:1.4;display:inline-flex;align-items:center;gap:7px;padding:11px 14px;border:1px solid #bcd1de;border-radius:13px;box-shadow:0 3px 9px #3b607709;background:white;color:#22547a;text-decoration:none;cursor:pointer}
+.loadingLinks a:before{content:"";width:8px;height:8px;background:var(--inkmark,#2571a5);border:2px solid white;box-shadow:0 0 0 1px var(--inkmark,#2571a5);border-radius:50%;box-sizing:border-box}
+.loadingLinks a.railCN{--inkmark:#d93632}
+.loadingLinks a.railJP{--inkmark:#09886f}
+.loadingLinks a:hover,.loadingLinks a:focus-visible,.loadingRetry:hover{background:#f6fcff;outline:2px solid #5689aa}
+.loadingRetry{background:none;box-shadow:none;border:none;gap:4px}
+#boot .loadingRetry[hidden],#load .loadingRetry[hidden]{display:none}
+@keyframes showShortcuts{0%{opacity:0;visibility:hidden;transform:translateY(4px)}100%{opacity:1;visibility:visible;transform:none}}
+@media(prefers-reduced-motion:reduce){.loadingLinks{animation:none}}
+@media(max-width:450px){.loadingLinks{gap:7px}.loadingLinks a{font-size:.788rem;padding-inline:11px}}
+/* A tiny vector landscape stays visible until the panorama decodes. */
+.scene,.cover{background-image:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20300%20110%22%20width=%22300%22%20height=%22110%22%3E%3Cpath%20fill=%22%23c5e3f1%22%20d=%22M0%200h300v110H0z%22/%3E%3Ccircle%20fill=%22%23fff4cf%22%20cx=%22207%22%20cy=%2229%22%20r=%2213%22/%3E%3Cpath%20fill=%22%2386b1c6%22%20d=%22M0%2053l36-29%2037%2026%2047-38%2053%2048%2040-20%2040%2013%2047-21v78H0z%22/%3E%3Cpath%20fill=%22%23edf9fa%22%20d=%22M96%2031l24-19%2027%2025-22-11-5%205-8-4z%22/%3E%3Cpath%20fill=%22%236d9f98%22%20d=%22M0%2049l56-12%2055%2032%2042-7%2042-12%2026%208%2079-21v73H0z%22/%3E%3Cpath%20fill=%22%23aac68e%22%20d=%22M0%2059l60%209%2057%2024%2083-16%20100-9v43H0z%22/%3E%3Cpath%20stroke=%22%235f747a%22%20stroke-width=%226%22%20d=%22M28%2077v35m83-35v35m83-35v35m83-35v35M0%2076h300%22/%3E%3Cpath%20fill=%22%23fcfffe%22%20d=%22M0%2055h198q13%200%2023%206l18%209q3%203-8%203H0z%22/%3E%3Cpath%20stroke=%22%23d23932%22%20stroke-width=%223%22%20d=%22M0%2069h236%22/%3E%3Cpath%20fill=%22%2328445d%22%20d=%22M0%2059h52v6H0zm63%200h54v6H63zm65%200h55v6h-55zm68%200h20l11%206h-16z%22/%3E%3Cpath%20stroke=%22%23abbdc4%22%20d=%22M58%2056v17m65-17v17m67-17v17%22/%3E%3Cpath%20fill=%22%23508274%22%20d=%22M0%2087l48%2011%2030%202%2026%2010H0zm300-12-50%2015-61%2012-32%208h143z%22/%3E%3C/svg%3E");background-size:cover;background-position:50% 52%}

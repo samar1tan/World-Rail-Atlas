@@ -7,6 +7,39 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="description" content="日本铁道图鉴。沿线路图从日本全境深入 47 个都道府县与单条铁路，探访车站、运营公司、历史路网和未来计划。">
 <title>日本篇 · 世界铁道图鉴</title>
+<script type="module" data-warm="1">// Start the small translation file and the guide index while the map code downloads.
+(()=>{
+ const append=(href,kind)=>{
+  const l=document.createElement('link')
+  l.rel=kind==='fetch'?'preload':'modulepreload'
+  if(kind==='fetch'){l.as='fetch';l.crossOrigin='anonymous';l.fetchPriority='high'}
+  l.href=href
+  document.head.append(l)
+ }
+ const valid=v=>v==='zh'||v==='en'?v:null
+ let lang=valid(new URLSearchParams(location.search).get('lang'))
+ if(!lang)try{lang=valid(localStorage.getItem('railAtlas.language'))}catch{}
+ const en=lang?lang==='en':!/^zh(?:$|[-_])/i.test(navigator.languages?.[0]||navigator.language||'en')
+ document.documentElement.lang=en?'en':'zh-CN'
+ if(location.protocol==='file:')return
+ if(en)append('./world/english.js','module')
+ if(location.pathname.endsWith('network.html')&&(new URLSearchParams(location.hash.slice(1)).get('c')||'CN')==='CN')append('./world/cr-net.bin','fetch')
+})()
+
+;(()=>{
+ const boot=document.getElementById('boot')||document.getElementById('load')
+ if(!boot)return
+ const en=document.documentElement.lang==='en',retry=boot.querySelector('.loadingRetry')
+ if(!retry)return
+ if(en){
+  boot.querySelector('b').textContent=boot.id==='load'?'Opening Japan Rail Atlas…':document.querySelector('header.bar')?'Connecting stations…':'Opening World Rail Atlas…'
+  for(const link of boot.querySelectorAll('[data-en]'))link.textContent=link.dataset.en
+ }
+ retry.addEventListener('click',()=>location.reload())
+ setTimeout(()=>{if(boot.isConnected)retry.hidden=false},6000)
+})()
+
+</script>
 <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
 <link rel="preload" href="./assets/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./assets/fuji.webp" as="image">
@@ -50,7 +83,7 @@
 <div id="notice" role="status" aria-live="polite"></div>
 </main>
 <dialog id="modal" aria-labelledby="modalTitle"></dialog>
-<div id="load"><img src="./assets/mark.svg" width="50" height="50" alt=""><b>正在铺设日本铁路网…</b></div>
+<div id="load"><img src="./assets/mark.svg" width="50" height="50" alt=""><b>正在铺设日本铁路网…</b><div class="loadingLinks" translate="no"><a href="./" data-en="World map">世界图</a><a class="railCN" href="./network.html#c=CN" data-en="China Railway">中国铁路</a></div><button type="button" hidden class="loadingRetry" data-en="Reload">重新载入</button></div>
 <noscript>请启用 JavaScript 以浏览铁路地图。</noscript>
 <script type="module" src="./app.js"></script>
 </body>

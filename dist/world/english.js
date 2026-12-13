@@ -12,6 +12,8 @@ export const ui = {
  "JR 在来线": "JR conventional",
  "JR 西日本": "JR West",
  "JR在来线": "JR conventional",
+ "cr-net 拆出线路、站序、每趟列车的首发分钟数和总用时。cr-clock 按相同车次顺序保存相邻到发时刻的分钟差。两份文件用 clockId 和 id 匹配，完整数据仍可从 cr.bin 下载。": "cr-net contains the route index, stop sequences, first departure minutes and total travel times. cr-clock stores minute differences between successive arrivals and departures in the same train order. Match clockId to id. The complete data remains available in cr.bin.",
+ "overview-shapes 按旅程序号补充更密的线路折点。世界视角使用简化路径，放大后再载入这些折点和较细的海岸线。": "overview-shapes adds more detailed paths by journey index. The world map loads simplified paths first, then adds precise waypoints and finer coastlines as you zoom in.",
  "一人乘一公里": "One person, one kilometre",
  "一吨运一公里": "One tonne, one kilometre",
  "一条铁道可以跨过公司边界。切到今天的运营公司视图，看看本州上的三种 JR 颜色。": "One line can cross company boundaries. Switch to today’s operator view to see the three JR colours on Honshu.",

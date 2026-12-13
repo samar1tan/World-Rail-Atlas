@@ -6,6 +6,39 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>铁路分册 · 世界铁道图鉴</title>
+<script type="module" data-warm="1">// Start the small translation file and the guide index while the map code downloads.
+(()=>{
+ const append=(href,kind)=>{
+  const l=document.createElement('link')
+  l.rel=kind==='fetch'?'preload':'modulepreload'
+  if(kind==='fetch'){l.as='fetch';l.crossOrigin='anonymous';l.fetchPriority='high'}
+  l.href=href
+  document.head.append(l)
+ }
+ const valid=v=>v==='zh'||v==='en'?v:null
+ let lang=valid(new URLSearchParams(location.search).get('lang'))
+ if(!lang)try{lang=valid(localStorage.getItem('railAtlas.language'))}catch{}
+ const en=lang?lang==='en':!/^zh(?:$|[-_])/i.test(navigator.languages?.[0]||navigator.language||'en')
+ document.documentElement.lang=en?'en':'zh-CN'
+ if(location.protocol==='file:')return
+ if(en)append('./world/english.js','module')
+ if(location.pathname.endsWith('network.html')&&(new URLSearchParams(location.hash.slice(1)).get('c')||'CN')==='CN')append('./world/cr-net.bin','fetch')
+})()
+
+;(()=>{
+ const boot=document.getElementById('boot')||document.getElementById('load')
+ if(!boot)return
+ const en=document.documentElement.lang==='en',retry=boot.querySelector('.loadingRetry')
+ if(!retry)return
+ if(en){
+  boot.querySelector('b').textContent=boot.id==='load'?'Opening Japan Rail Atlas…':document.querySelector('header.bar')?'Connecting stations…':'Opening World Rail Atlas…'
+  for(const link of boot.querySelectorAll('[data-en]'))link.textContent=link.dataset.en
+ }
+ retry.addEventListener('click',()=>location.reload())
+ setTimeout(()=>{if(boot.isConnected)retry.hidden=false},6000)
+})()
+
+</script>
 <meta name="description" content="沿线逐站巡游，切换线路、地区与运营方，从站点查询收录的列车停站记录。">
 <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
 <link rel="preload" href="./assets/inter.woff2" as="font" type="font/woff2" crossorigin>
@@ -38,7 +71,7 @@
 </section>
 </main>
 <dialog id="chapdlg" aria-labelledby="pophead"></dialog><div id="flash" role="status"></div>
-<div id="boot"><img src="./assets/mark.svg" width="54" height="54" alt=""><b>正在连接车站…</b><div class="rolling"></div></div>
+<div id="boot"><img src="./assets/mark.svg" width="54" height="54" alt=""><b>正在连接车站…</b><div class="rolling"></div><div class="loadingLinks" translate="no"><a href="./" data-en="World map">世界图</a><a class="railJP" href="./japan.html" data-en="Japan Rail">日本篇</a></div><button type="button" hidden class="loadingRetry" data-en="Reload">重新载入</button></div>
 <script type="module" src="./world/notebook.js"></script>
 </body>
 </html>

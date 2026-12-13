@@ -32,9 +32,9 @@ function indexStrings(labels,lexicon){
   otherGuides=lexicon.otherGuides||Object.create(null)
   useGuide(new URLSearchParams(location.hash.slice(1)).get('c')||'CN')
   Object.assign(names,places,common,...(isJP?[china,japan]:[japan,china]))
-  if(isGuide)Object.assign(ui,{'全国':'China','全国路网':'China','东北':'Northeast','西北':'Northwest','西南':'Southwest'})
-  if(isJP)Object.assign(ui,{'东北':'Tohoku','中部':'Chubu'})
  }
+ if(isGuide)Object.assign(ui,{'全国':'China','全国路网':'China','东北':'Northeast','西北':'Northwest','西南':'Southwest'})
+ if(isJP)Object.assign(ui,{'东北':'Tohoku','中部':'Chubu'})
  for(const entries of [ui,credits,names,...Object.values(otherGuides)]){
   for(const key of Object.keys(entries)){
    if(key.length<2||!script.test(key))continue
@@ -100,9 +100,10 @@ export function translate(raw){
 }
 const properties=['aria-label','aria-description','label','aria-valuetext','title','placeholder','alt']
 const omit='script,style,code,pre,textarea,template,[translate=no]'
-const done=new WeakMap()
+const done=new WeakMap(),original=new WeakMap(),originalAttrs=new WeakMap()
 function renderText(t){
  if(!t?.parentElement||!script.test(t.data)||done.get(t)===t.data||t.parentElement.closest(omit))return
+ original.set(t,t.data)
  const value=translate(t.data)
  done.set(t,value)
  if(t.data!==value)t.data=value
@@ -112,7 +113,11 @@ function renderAttrs(node,attr){
   const raw=node.getAttribute(key)
   if(!raw||!script.test(raw))continue
   const s=translate(raw)
-  if(raw!==s)node.setAttribute(key,s)
+  if(raw!==s){
+   if(!originalAttrs.has(node))originalAttrs.set(node,new Map())
+   originalAttrs.get(node).set(key,[raw,s])
+   node.setAttribute(key,s)
+  }
  }
 }
 function render(node){
@@ -168,6 +173,11 @@ function picker(){
  })
  box.append(sel);head.append(box)
 }
+// The map and its controls stay usable if a name table is slow or unavailable.
+function within(job,ms){
+ let timer
+ return Promise.race([job,new Promise(resolve=>{timer=setTimeout(()=>resolve(null),ms)})]).finally(()=>clearTimeout(timer))
+}
 async function setup(){
  if(!browser)return
  document.documentElement.lang=english?'en':'zh-CN'
@@ -175,13 +185,33 @@ async function setup(){
  if(!english)return
  const boot=document.querySelector('#boot b,#load b')
  if(boot)boot.textContent=isJP?'Opening Japan Rail Atlas…':isGuide?'Connecting stations…':'Opening World Rail Atlas…'
- try{
-  const [labels,lexicon]=await Promise.all([import('../world/english.js'),isSource?null:import('../world/english-names.js').catch(()=>null)])
-  indexStrings(labels,lexicon)
-  watch()
- }catch{
-  // A missing language file must not prevent the maps from opening.
-  document.documentElement.lang='zh-CN'
- }
+ const labels=import('../world/english.js').catch(()=>null)
+ const lexicon=isSource?Promise.resolve(null):import('../world/english-names.js').catch(()=>null)
+ const [initial,shortNames]=await Promise.all([within(labels,900),within(lexicon,360)])
+ if(initial){indexStrings(initial,shortNames);watch()}
+ if(initial&&(shortNames||isSource))return
+ Promise.all([labels,lexicon]).then(([text,data])=>{
+  if(!text){document.documentElement.lang='zh-CN';return}
+  if(initial&&!data)return
+  memo.clear();words.clear()
+  indexStrings(text,data)
+  if(!initial)watch()
+  else{
+   // Revisit only nodes still showing a previous translation. Never change an input value.
+   for(const node of document.querySelectorAll('*')){
+    const attrs=originalAttrs.get(node)
+    if(attrs)for(const [name,[before,after]] of attrs){
+     if(node.getAttribute(name)===after)node.setAttribute(name,translate(before))
+    }
+    for(const t of node.childNodes)if(t.nodeType===3&&original.has(t)&&done.get(t)===t.data){
+     const next=translate(original.get(t))
+     done.set(t,next)
+     if(next!==t.data)t.data=next
+    }
+   }
+   render(document.documentElement)
+  }
+  document.dispatchEvent(new Event('atlasnames'))
+ })
 }
 export const ready=setup()

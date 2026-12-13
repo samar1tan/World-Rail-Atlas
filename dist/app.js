@@ -753,6 +753,11 @@ async function init(){
  if(english)for(const s of db.s){s.sourceName=s.n;s.n=stationLabel(s.id,s.n)}
  restore();saved=saved.filter(k=>/^[lso]\d+$/.test(k)&&db[k[0]]?.[Number(k.slice(1))]);indexData();renderSide();renderDock();miniMap();
  map=new RailMap(st,doIt);map.post=()=>{if(following)follow(map,progress,true)};bind();map.render();const args=new URLSearchParams(location.hash.slice(1));shareState();restorePair(args);
+ document.addEventListener('atlasnames',()=>{
+  for(const s of db.s)s.n=stationLabel(s.id,s.sourceName||s.n)
+  catalogue=[];indexData()
+  render({fit:false,keepScroll:true})
+ },{once:true})
  $('#load').remove();
 }
 init().catch(e=>{console.error(e);$('#load').innerHTML='<b>地图加载未完成</b><button class="bigButton" id="retryjp">重新加载</button>'})

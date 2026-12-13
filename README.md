@@ -72,7 +72,10 @@ Run `npm test` on `main` with Node.js 18 or later. No dependency install is requ
 | [History](dist/world/milestones.js) | Dated entries and sources |
 | [Japan](dist/japan.html) | Regional exploration, operators, through services and plans |
 | [Language](dist/world/language.js), [interface](dist/world/english.js) and [names](dist/world/english-names.js) | Browser preference, translated labels and search aliases |
+| [Timetable packer](scripts/split-timetable.mjs) | Split the China Railway archive into a network index and minute differences |
 | [Tests](tests/) | Data and interaction logic checks |
+
+The China Railway map and station search can open before the timetable arrives. A station board, a specific train or a time comparison loads the remaining minutes. If you replace `dist/world/cr.bin`, run `node scripts/split-timetable.mjs` and `npm test`. The tests reconstruct every call, including overnight journeys, and check the result against the full archive.
 
 ## Privacy and contributions
 
