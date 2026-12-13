@@ -1,0 +1,8 @@
+.DS_Store
+*.log
+*.zip
+.env*
+node_modules/
+.edgeone/
+.wrangler/
+.openai/

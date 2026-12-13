@@ -1,0 +1,7 @@
+Polish Trains GTFS · 2026-12-13 · https://gtfs.kasznia.net/
+Timetable extraction and stop matching for the atlas. Source credits as supplied in attributions.txt.
+
+Data: Koleje Mazowieckie - KM sp. z o.o. (2026-12-13 04:04:44) · https://bip.mazowieckie.com.pl/pl/ponowne-wykorzystywanie-informacji-sektora-publicznego
+GTFS: Mikołaj Kuranowski · https://mkuran.pl/gtfs/
+© OpenStreetMap contributors · https://www.openstreetmap.org/copyright
+Data: PKP Polskie linie Kolejowe S.A. · https://www.plk-sa.pl/klienci-i-kontrahenci/api-otwarte-dane

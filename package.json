@@ -1,0 +1,15 @@
+{
+  "name": "world-rail-atlas",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "交互式世界铁道图鉴 · 公共交通线路示意版",
+  "license": "MIT",
+  "scripts": {
+    "test": "node tests/integrity.mjs && node tests/japan.mjs && node tests/notebook-check.mjs",
+    "build": "npm test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
