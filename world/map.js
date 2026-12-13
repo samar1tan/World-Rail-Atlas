@@ -1,7 +1,7 @@
 import {translate,english} from './language.js'
 import {visibleCells,paintCells,localDrawReady} from './stream.js'
 import {track,hub,span,drawTracks,drawStationLines} from './tracks.js'
-import {$,$$,A,S,DB,C,types,esc,small,reduced,clamp,fmt,cn,belongs,covers,act,opn,continent,icon,btn,decode,bnd,length,distance,intersect,inBox,decodeMap,decodeCoast,visible,color,selected,tr,tr2,town,urban,local,inEra,mActive,loadStops,areaList,pull,around,defer,asynccatch,D,EARTH} from './core.js'
+import {refineAtlas,$,$$,A,S,DB,C,types,esc,small,reduced,clamp,fmt,cn,belongs,covers,act,opn,continent,icon,btn,decode,bnd,length,distance,intersect,inBox,decodeMap,decodeCoast,visible,color,selected,tr,tr2,town,urban,local,inEra,mActive,loadStops,areaList,pull,around,defer,asynccatch,D,EARTH} from './core.js'
 import {plans,events} from './content.js'
 import {Globe} from './globe.js'
 import {StreetLayer} from './street.js'
@@ -410,9 +410,13 @@ export class Atlas{
    }
   }
   if(!detailed&&s<(this.currentCells===null?160:240)){
-   if(A.settings.mesh)this.tex('mesh0',S.year<2026?.12:S.keep.length||S.cross||S.op||town()||tr()?.32:s<8?.75:.72)
-   if(A.settings.ng)this.tex('mesh1',1)
-   if(A.settings.du)this.tex('mesh2',1)
+   // The broad track raster is useful at world scale. At regional scales
+   // enlarged pixels must recede behind the coloured lines and stations.
+   const context=clamp(4.2/s,.068,.72)
+   const muted=!!(S.keep.length||S.cross||S.op||town()||tr())
+   if(A.settings.mesh)this.tex('mesh0',context*(muted?.43:1))
+   if(A.settings.ng)this.tex('mesh1',Math.min(1,context*2.8))
+   if(A.settings.du)this.tex('mesh2',Math.min(1,context*2.8))
   }
  }
  label(text,p,opt={}){
@@ -651,7 +655,7 @@ export class Atlas{
    }
   }
   const urbanDots=[]
-  if(!allWorld&&!isTr&&!S.versus&&!S.globe&&A.settings.cities&&!(S.year<2026||S.op)&&s>5&&s<580&&S.stop<0){
+  if(!allWorld&&!isTr&&!S.versus&&!S.globe&&A.settings.cities&&!(S.year<2026||S.op)&&s>(S.c?2.2:5)&&s<580&&S.stop<0){
    for(const v of DB.cities){
     if(S.c&&!belongs(v.c,S.c)||!S.c&&S.a>=0&&S.a!==continent(v.c)||!inBox(v.x,v.y,this.view))continue
     const p=P(v.x,v.y),item={key:'city',id:v.id}
@@ -662,17 +666,27 @@ export class Atlas{
    }
   }
   if(!this.moving&&DB.locations&&!S.globe&&!S.versus&&s>6.5&&s<950&&!allWorld){
-   const threshold=clamp(18000000/(s**1.5),1000,900000)
-   let n=0
-   for(const [name,en,code,x,y,pop] of DB.locations){
-    if(pop<threshold||n>82)break
-    if(!inBox(x,y,this.view))continue
-    const p=P(x,y);if(!this.valid(p)||urbanDots.some(q=>distance(p,q)<18))continue
-    const item={key:'place',id:name,x,y,c:code}
-    if(this.label(name,p,{ink:'#46606b',size:pop>3000000?13.5:12.25,item})){
-     circle(this.ctx,p,2,'#566f7b',WHITE,1);n++
+   const threshold=clamp(16500000/(s**1.5),1000,900000)
+   const f=this.framebox,mobile=small()
+   const limit=clamp(Math.floor(f.w*f.h/(mobile?10600:13900)),8,mobile?23:65)
+   const dots=[],radius=mobile?43:49
+   const inside=(p)=>p[0]>=f.l+3&&p[0]<f.r-3&&p[1]>=f.top&&p[1]<f.top+f.h-5
+   const local=code=>S.c?belongs(code,S.c):S.a>=0?continent(code)===S.a:true
+   const labels=(near,max)=>{
+    for(const [name,en,code,x,y,pop] of DB.locations){
+     if(pop<threshold||dots.length>=max)break
+     if(!inBox(x,y,this.view)||local(code)!==near)continue
+     const p=P(x,y)
+     if(!inside(p)||urbanDots.some(q=>distance(p,q)<radius*.7)||dots.some(q=>distance(p,q)<radius))continue
+     const item={key:'place',id:name,x,y,c:code}
+     const ink=near?'#365766':'#617887'
+     if(this.label(name,p,{ink,bold:near?640:560,size:pop>3000000?13.1:mobile?11.9:12.2,item})){
+      circle(this.ctx,p,2,ink,WHITE,1);dots.push(p)
+     }
     }
    }
+   labels(true,limit)
+   if(S.c||S.a>=0)labels(false,dots.length?Math.min(limit,dots.length+Math.ceil(limit*.22)):limit)
   }
  }
  placards(){
@@ -721,6 +735,7 @@ export class Atlas{
  paint(){
   if(!this.cam)return
   this.setup()
+  if(DB.overview&&(this.cam.s>5.8||S.c||S.a>=0||S.r>=0||town()||S.hub))refineAtlas(this)
   const c=this.ctx
   c.setTransform(this.dpr,0,0,this.dpr,0,0)
   c.lineJoin='round';c.lineCap='round';c.globalAlpha=1

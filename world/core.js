@@ -113,7 +113,10 @@ export async function decodeCoast(pack){
  return {countries,lakes:await group(pack.l),water:await group(pack.w)}
 }
 export async function initData(){
- let [world,routes,cities,land]=await Promise.all(['world','trips','towns','land'].map(pull))
+ const preview=typeof __seed!=='undefined'&&!!__seed['overview-land']
+ DB.overview=preview
+ const packs=preview?['world','overview-trips','towns','overview-land']:['world','trips','towns','land']
+ let [world,routes,cities,land]=await Promise.all(packs.map(pull))
  Object.assign(DB,world,{routes,cities,land:decodeMap(land)})
  DB.areas=Object.keys(DB.co).filter(c=>DB.co[c].slice(6).some(Boolean)).sort((a,b)=>DB.co[b][6]-DB.co[a][6]||DB.co[b][7]-DB.co[a][7])
  const group=new Map()
@@ -230,3 +233,32 @@ export function toast(msg){
 }
 export const asynccatch=(fn)=>e=>{console.warn('资源读取失败',e?.message);fn?.();toast('部分地图数据未载入，请稍后重试')}
 export function idle(fn,delay=0){setTimeout(()=>('requestIdleCallback' in window?requestIdleCallback(fn,{timeout:2000}):fn()),delay)}
+
+// At world scale a sub-pixel outline is enough. Fetch denser shapes only
+// after zooming. Keep the working overview in place on a slow connection.
+let sharpening=false,nextTry=0
+export function refineAtlas(map){
+ if(!DB.overview||sharpening||map.moving||Date.now()<nextTry)return
+ sharpening=true
+ const coastline=DB.fullLand?Promise.resolve():pull('land').then(decodeCoast).then(land=>{
+  DB.land=land;DB.fullLand=true
+  map.globe.invalid=true;map.mark()
+ })
+ const routes=DB.fullTrips?Promise.resolve():pull('overview-shapes').then(async rows=>{
+  const updates=[]
+  for(const [i,code]of rows){
+   const route=DB.routes[i],p=decode(code),original=route?.points
+   if(!p.length||!original?.length||p[0][0]!==original[0][0]||p[0][1]!==original[0][1]||
+      p.at(-1)[0]!==original.at(-1)[0]||p.at(-1)[1]!==original.at(-1)[1])throw Error('Incompatible rail geometry')
+   updates.push([route,code,p])
+   if(updates.length%240===0)await nextTask()
+  }
+  for(const [route,code,p]of updates){route.g=code;route.points=p}
+  DB.fullTrips=true;map.globe.invalid=true;map.mark()
+ })
+ Promise.allSettled([coastline,routes]).then(()=>{
+  sharpening=false
+  DB.overview=!(DB.fullLand&&DB.fullTrips)
+  if(DB.overview)nextTry=Date.now()+15000
+ })
+}

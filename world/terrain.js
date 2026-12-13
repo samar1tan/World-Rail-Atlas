@@ -51,7 +51,7 @@ async function vectors(raw){
  return data
 }
 export function prepareBase(map,code,train=false){
- use('land',map,vectors);texture('vista',map)
+ use('land',map,vectors)
  if(code==='CN'){
   use('cr-lines',map)
   if(train)use('cr-rides',map)

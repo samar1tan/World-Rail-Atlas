@@ -551,6 +551,7 @@ async function start(){
  validSave()
  Object.assign(A,{sync,position,timeChange,hint,mapClick:clickMap,blank:()=>{if(A.open)resizePanel(false);clearSelection();$('#layers').hidden=true}})
  A.map=new Atlas()
+ document.addEventListener('atlasnames',()=>A.map.mark())
  attach()
  try{await go(parse(),'initial',false)}catch(e){fail(e);await go({},'initial',false)}
  $('#boot').remove()

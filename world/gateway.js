@@ -56,7 +56,7 @@ function volumeRow(d,k,i){
  if(k==='l'){
   const row=d.l[i];name=routeName(row);sub=ends(d,row[2]);ink=colors(row[1]);detail=fmt(row[2].length)+' 站点'
  }else if(k==='t'){
-  const [n,a,m]=d.t[i];name=n;sub=ends(d,a);ic='clock-3';ink=playColor(n);detail=time(m[1])+' 开'
+  const [n,a,m]=d.t[i];name=n;sub=ends(d,a);ic='clock-3';ink=playColor(n);detail=time(m?m[1]:d.firstMinute[i])+' 开'
  }else if(k==='s'){
   const s=d.s[i],t=d.byTrain[i].length;name=s[0];sub=[s[4],s[1]].filter(Boolean).join(' · ');ic=t?'clock-3':'map-pin';ink='#138373'
   detail=t?t+' 车次':d.byLine[i].length+' 条线'

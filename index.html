@@ -6,15 +6,47 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>世界铁道图鉴 · World Rail Atlas</title>
+<script type="module" data-warm="1">// Start the small translation file and the guide index while the map code downloads.
+(()=>{
+ const append=(href,kind)=>{
+  const l=document.createElement('link')
+  l.rel=kind==='fetch'?'preload':'modulepreload'
+  if(kind==='fetch'){l.as='fetch';l.crossOrigin='anonymous';l.fetchPriority='high'}
+  l.href=href
+  document.head.append(l)
+ }
+ const valid=v=>v==='zh'||v==='en'?v:null
+ let lang=valid(new URLSearchParams(location.search).get('lang'))
+ if(!lang)try{lang=valid(localStorage.getItem('railAtlas.language'))}catch{}
+ const en=lang?lang==='en':!/^zh(?:$|[-_])/i.test(navigator.languages?.[0]||navigator.language||'en')
+ document.documentElement.lang=en?'en':'zh-CN'
+ if(location.protocol==='file:')return
+ if(en)append('./world/english.js','module')
+ if(location.pathname.endsWith('network.html')&&(new URLSearchParams(location.hash.slice(1)).get('c')||'CN')==='CN')append('./world/cr-net.bin','fetch')
+})()
+
+;(()=>{
+ const boot=document.getElementById('boot')||document.getElementById('load')
+ if(!boot)return
+ const en=document.documentElement.lang==='en',retry=boot.querySelector('.loadingRetry')
+ if(!retry)return
+ if(en){
+  boot.querySelector('b').textContent=boot.id==='load'?'Opening Japan Rail Atlas…':document.querySelector('header.bar')?'Connecting stations…':'Opening World Rail Atlas…'
+  for(const link of boot.querySelectorAll('[data-en]'))link.textContent=link.dataset.en
+ }
+ retry.addEventListener('click',()=>location.reload())
+ setTimeout(()=>{if(boot.isConnected)retry.hidden=false},6000)
+})()
+
+</script>
 <meta name="description" content="从六大洲的铁道到一座地铁站。探索各地列车、轨道、公司与城市，沿地形巡游，比较不同年代，看新的铁路将通向哪里。">
 <meta property="og:title" content="世界铁道图鉴 · World Rail Atlas">
 <meta property="og:description" content="在地图上追一趟列车，走近六大洲的铁路。">
 <meta property="og:type" content="website">
 <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
 
-<link rel="modulepreload" href="./assets/bundle-index-cb20e3c51fa1.js" fetchpriority="high">
+<link rel="modulepreload" href="./assets/bundle-index-0a0ff0d767df.js" fetchpriority="high">
 <link rel="preload" href="./assets/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="./world/vista.webp" as="image">
 <link rel="stylesheet" href="./world/atlas.css?v=59108524b2fb">
 <style>/* One compact, keyboard-accessible language switch in each header. */
 .locale-switch{isolation:isolate;position:relative;display:inline-flex;gap:4px;align-items:center;justify-content:center;flex:0 0 auto;box-sizing:border-box;min-width:34px;height:36px;padding:0 7px;border-radius:10px;color:#415a71;background:#eff4f7;cursor:pointer;font:670 12px/1 Inter,sans-serif;letter-spacing:0}
@@ -276,6 +308,22 @@ html[lang=en] .timeLine .tick[data-id="3000"] span:after{font-size:.72rem}
  html[lang=en] .top .brand span{display:none}
  html[lang=en] .bar #toplinks a,html[lang=en] .bar #toplinks .ib{width:27px}
 }
+.timeStatus{display:flex;align-items:center;justify-content:center;gap:9px;padding:16px 10px;font-size:.9rem;min-height:58px;background:#f1f6fa;border-radius:10px;color:#395974;margin:12px 0}
+.timeStatus button{white-space:nowrap}
+.fetching .bar{cursor:progress}
+.loadingLinks{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;max-width:calc(100% - 22px);margin:5px auto 0;animation:showShortcuts .24s ease-out .55s both}
+.loadingLinks a,.loadingRetry{font-family:inherit;font-size:.84rem;font-weight:650;line-height:1.4;display:inline-flex;align-items:center;gap:7px;padding:11px 14px;border:1px solid #bcd1de;border-radius:13px;box-shadow:0 3px 9px #3b607709;background:white;color:#22547a;text-decoration:none;cursor:pointer}
+.loadingLinks a:before{content:"";width:8px;height:8px;background:var(--inkmark,#2571a5);border:2px solid white;box-shadow:0 0 0 1px var(--inkmark,#2571a5);border-radius:50%;box-sizing:border-box}
+.loadingLinks a.railCN{--inkmark:#d93632}
+.loadingLinks a.railJP{--inkmark:#09886f}
+.loadingLinks a:hover,.loadingLinks a:focus-visible,.loadingRetry:hover{background:#f6fcff;outline:2px solid #5689aa}
+.loadingRetry{background:none;box-shadow:none;border:none;gap:4px}
+#boot .loadingRetry[hidden],#load .loadingRetry[hidden]{display:none}
+@keyframes showShortcuts{0%{opacity:0;visibility:hidden;transform:translateY(4px)}100%{opacity:1;visibility:visible;transform:none}}
+@media(prefers-reduced-motion:reduce){.loadingLinks{animation:none}}
+@media(max-width:450px){.loadingLinks{gap:7px}.loadingLinks a{font-size:.788rem;padding-inline:11px}}
+/* A tiny vector landscape stays visible until the panorama decodes. */
+.scene,.cover{background-image:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20300%20110%22%20width=%22300%22%20height=%22110%22%3E%3Cpath%20fill=%22%23c5e3f1%22%20d=%22M0%200h300v110H0z%22/%3E%3Ccircle%20fill=%22%23fff4cf%22%20cx=%22207%22%20cy=%2229%22%20r=%2213%22/%3E%3Cpath%20fill=%22%2386b1c6%22%20d=%22M0%2053l36-29%2037%2026%2047-38%2053%2048%2040-20%2040%2013%2047-21v78H0z%22/%3E%3Cpath%20fill=%22%23edf9fa%22%20d=%22M96%2031l24-19%2027%2025-22-11-5%205-8-4z%22/%3E%3Cpath%20fill=%22%236d9f98%22%20d=%22M0%2049l56-12%2055%2032%2042-7%2042-12%2026%208%2079-21v73H0z%22/%3E%3Cpath%20fill=%22%23aac68e%22%20d=%22M0%2059l60%209%2057%2024%2083-16%20100-9v43H0z%22/%3E%3Cpath%20stroke=%22%235f747a%22%20stroke-width=%226%22%20d=%22M28%2077v35m83-35v35m83-35v35m83-35v35M0%2076h300%22/%3E%3Cpath%20fill=%22%23fcfffe%22%20d=%22M0%2055h198q13%200%2023%206l18%209q3%203-8%203H0z%22/%3E%3Cpath%20stroke=%22%23d23932%22%20stroke-width=%223%22%20d=%22M0%2069h236%22/%3E%3Cpath%20fill=%22%2328445d%22%20d=%22M0%2059h52v6H0zm63%200h54v6H63zm65%200h55v6h-55zm68%200h20l11%206h-16z%22/%3E%3Cpath%20stroke=%22%23abbdc4%22%20d=%22M58%2056v17m65-17v17m67-17v17%22/%3E%3Cpath%20fill=%22%23508274%22%20d=%22M0%2087l48%2011%2030%202%2026%2010H0zm300-12-50%2015-61%2012-32%208h143z%22/%3E%3C/svg%3E");background-size:cover;background-position:50% 52%}
 </style>
 </head>
 <body>
@@ -303,11 +351,11 @@ html[lang=en] .timeLine .tick[data-id="3000"] span:after{font-size:.72rem}
 <div id="toast" role="status" aria-live="polite"></div>
 </main>
 <dialog id="pop" aria-labelledby="popname"></dialog>
-<div id="boot"><img src="./assets/mark.svg" height="54" width="54" alt=""><b>正在展开世界铁路网…</b><div class="rolling"></div></div>
+<div id="boot"><img src="./assets/mark.svg" height="54" width="54" alt=""><b>正在展开世界铁路网…</b><div class="rolling"></div><div class="loadingLinks" translate="no"><a class="railCN" href="./network.html#c=CN" data-en="China Railway">中国铁路</a><a class="railJP" href="./japan.html" data-en="Japan Rail">日本篇</a></div><button type="button" hidden class="loadingRetry" data-en="Reload">重新载入</button></div>
 <noscript>请启用 JavaScript 浏览世界铁路网。</noscript>
 <script type="module">globalThis.oldJapanLink=()=>{const q=new URLSearchParams(location.hash.slice(1));return ['r','p','line','station','op','vs','mode','show','year','event','project','pastGinza','compare','japan'].some(k=>q.has(k))};
 if(oldJapanLink())location.replace('./japan.html'+location.hash);
 
-if(!(globalThis.oldJapanLink?.())){try{await import("./assets/bundle-index-cb20e3c51fa1.js")}catch{try{await import("./world/main.js")}catch{const b=document.getElementById("boot");if(b){b.textContent=navigator.language.startsWith("zh")?"暂时无法连接图鉴，请刷新重试。":"Could not load the atlas. Please reload the page.";const r=document.createElement("button");r.textContent="↻";r.onclick=()=>location.reload();b.append(r)}}}}</script>
+if(!(globalThis.oldJapanLink?.())){try{await import("./assets/bundle-index-0a0ff0d767df.js")}catch{try{await import("./world/main.js")}catch{const b=document.getElementById("boot")||document.getElementById("load");if(b){b.querySelector("b").textContent=document.documentElement.lang!=="en"?"暂时无法连接图鉴，请刷新重试。":"Could not load the atlas. Please reload the page.";const r=b.querySelector(".loadingRetry");if(r)r.hidden=false}}}}</script>
 </body>
 </html>

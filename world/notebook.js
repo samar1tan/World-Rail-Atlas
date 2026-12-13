@@ -7,7 +7,7 @@ import {directSegments,segmentData,stopRule} from './connections.js'
 import {openShelf} from './books.js'
 import {$,$$,icon,fmt,esc,clamp,link,normal,opn,small,pull} from './core.js'
 import {events,plans,sources} from './content.js'
-import {shelf,dataFor,simple,colors,playColor,kinds,className,tint,searchBook,ends,routeName,stationName,time,duration,codeName,pad,day,packURL,fullURL} from './catalog.js'
+import {shelf,dataFor,ensureClocks,simple,colors,playColor,kinds,className,tint,searchBook,ends,routeName,stationName,time,duration,codeName,pad,day,packURL,fullURL} from './catalog.js'
 import {Network} from './netmap.js'
 const net=new Network(drive)
 const titlebar=$('#chapter'),pages=$('#pages'),sheet=$('#sheet'),pop=$('#chapdlg'),player=$('#player')
@@ -53,7 +53,7 @@ function groupRow(k,g){
 const trainLead=(t)=>`<b class="number" style="--rail:${playColor(t)}">${esc(t)}</b>`
 function trainRow(i,from=-1,to=-1){
  const [n,seq,m]=d.t[i],a=from===-1?0:from,b=to===-1?seq.length-1:to
- let t0=m[2*a+1],t1=m[2*b]
+ let t0=m?m[2*a+1]:d.firstMinute[i],t1=m?m[2*b]:t0+d.minutes[i]
  let desc=ends(d,seq),line=duration(t1-t0)
  if(from>=0&&to<0){
   const fin=from===seq.length-1
@@ -949,6 +949,11 @@ function matchingFrom(j,raw){
  return ans.sort((a,b)=>(sort==='duration'?a[4]-b[4]:0)||a[3]-b[3])
 }
 function board(j){
+ if(d.clockId){
+  const book=d
+  queueMicrotask(()=>{if(book===d&&j===P.s)waitForClocks($('#departures'),updateBoard)})
+  return ''
+ }
  matches=matchingFrom(j,boardQ)
  return head(boardQ?'匹配车次':'到发车次',matches.length,boardQ?tile('sort','',sort==='time'?'按耗时排序':'按时间排序','clock'):'<small>按本站时刻</small>')+feed(matches.map(([i,a,b])=>({k:'direct',i,a,b})),'未查到同站直达记录。可尝试缩短站名，或切换同城其他车站。',40,x=>trainRow(x.i,x.a,x.b))
 }
@@ -1477,6 +1482,7 @@ function suggest(z){
 }
 function calculatePair(init=[]){
  const out=$('#direct'),a=guessId(0),b=guessId(1)
+ if(d.clockId){waitForClocks(out,()=>calculatePair(init));return}
  const bridge=tile('toRoutes','','查线路关系','route')
  for(const [z,j]of [a,b].entries()){
   const info=$('#pair'+z).nextElementSibling
@@ -1721,10 +1727,16 @@ async function navigate(){
  if(shelf[section]?.link){location.href=shelf[section].link;return}
  if(pop.open)pop.close()
  if(cc!==section)$('#boot').hidden=false
+ if(section==='CN'&&(q.view==='times'||q.t!=null||q.s!=null&&!q.near)&&location.protocol!=='file:')pull('cr-clock').catch(()=>{})
  net.warm(section,q.t!=null)
  try{
   const data=await dataFor(section)
   if(id!==token)return
+  if(data.clockId&&q.t!=null){
+   if(data===d)document.documentElement.classList.add('fetching')
+   try{await ensureClocks(data)}finally{document.documentElement.classList.remove('fetching')}
+   if(id!==token)return
+  }
   d=data;cc=section;useGuide(cc);meta=shelf[cc];P=cleanState(q);query=P.q||'';filter='all';boardQ='';sort='time';searching=false
   overviewKind=P.color||'lines'
   hiddenTypes=new Set(P.hide?P.hide.split('-').map(Number).filter(j=>d.ks.includes(j)):[])
@@ -1747,6 +1759,7 @@ async function navigate(){
    }
   }
  }catch(e){
+  if(id!==token)return
   console.warn('分册载入失败',e.message)
   $('#boot').innerHTML=`<b>暂时无法展开分册</b>${key('reload','','重新载入','pill')}<a href="./">返回世界图</a>`
   $('#boot').hidden=false
@@ -1869,5 +1882,26 @@ document.addEventListener('keydown',e=>{
  if(e.key===' '&&e.target===document.body&&run){e.preventDefault();play()}
 })
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+document.addEventListener('atlasnames',()=>{guideMemo=null;net.request()})
 addEventListener('hashchange',navigate)
 navigate()
+
+const pendingClockViews=new WeakMap()
+function waitForClocks(el,render){
+ if(!el)return
+ if(!d.clockId){render();return}
+ const book=d
+ const show=()=>{
+  const ticket={}
+  pendingClockViews.set(el,ticket)
+  el.innerHTML='<div class="timeStatus" role="status">'+icon('clock-3',17)+'<span>'+(english?'Loading the timetable…':'正在载入各站时刻…')+'</span></div>'
+  const here=()=>d===book&&el.isConnected&&pendingClockViews.get(el)===ticket
+  ensureClocks(book).then(()=>{if(here())render()},()=>{
+   if(!here())return
+   const text=english?'Could not load the timetable.':'暂时无法载入时刻。'
+   el.innerHTML='<div class="timeStatus" role="alert"><span>'+text+'</span><button type="button" class="pill">'+(english?'Try again':'重试')+'</button></div>'
+   el.querySelector('button').onclick=show
+  })
+ }
+ show()
+}
