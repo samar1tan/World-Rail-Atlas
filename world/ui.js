@@ -53,10 +53,10 @@ function home(){
  const n=hidden?selected().length:DB.routes.length
  return `<div class="topfold"><div class="titlebar"><h1>全球铁路网</h1><div>${btn('random','随机探索一趟列车','shuffle')}${share()}</div></div>
  ${art(0,'mainart')}
- ${stats([[fmt(n),hidden?'已筛线路':'代表线路','contextIndex'],[fmt(DB.ns),'铁路站点','searchStops'],[DB.nu,'城轨城市','cities']])}${homeBooks()}</div>
+ ${stats([[fmt(n),hidden?'已筛线路':'代表线路','contextIndex'],[fmt(DB.ns),'铁路站点','searchStops'],[DB.nu,'城轨城市','cities']])}${homeBooks()}<div class="directBooks"><a href="./network.html#c=CN" class="guideEntry">${railCar(0,'#e83937',44)}<span>中国铁路</span>${arrow}</a><a href="./japan.html" class="guideEntry">${railCar(0,'#2977bc',44)}<span>日本铁路</span>${arrow}</a></div></div>
  ${legend(DB.routes)}
  ${hidden?section('筛选结果',selected().slice(0,3).map(t=>tripRow(t)).join('')||nothing('此组合没有收录线路'),slim('contextIndex','全部 '+n+' 条')):''}
- <div class="worldlinks">${entryBanner("CN")}${introJapan()}</div>`
+ `
 }
 const story=(i)=>hm.has(i)?`<section class="prose"><h3>${hm.get(i).n}</h3><p>${hm.get(i).a}</p>${link(hm.get(i).source,'查阅资料')}</section>`:''
 export function continentTiles(){
@@ -216,7 +216,7 @@ function hubDetail(){
  const plan=plans[hub.plan]
  return `${rowHead('中国铁路')}<div class="topfold">${head(hub.name,'江西 · 赣南')}
  <div class="hubStops"><button ${act('stop',15365)}><i></i><b>赣州站</b><small>京九铁路</small></button><button ${act('stop',15282)}><i></i><b>赣州西站</b><small>昌赣 · 赣深</small></button></div></div>
- <div class="pad">${entryBanner('CN','赣州 · 查国铁车次','q','赣州')}</div>
+ <div class="pad">${entryBanner('CN','赣州 · 查国铁车次','q','赣州')}<div class="strip cnlocal"><a href="./network.html#c=CN&s=4221">赣州站</a><a href="./network.html#c=CN&s=4224">赣州西站</a><a href="./network.html#c=CN&era=plan">长赣高铁</a></div></div>
  ${section('高铁巡游',hub.trips.map(i=>tripRow(DB.routes[i])).join(''))}
  ${section('区域铁路',regionTracks().map(t=>railRow(t)).join(''))}
  ${section('建设中',planRow(plan))}

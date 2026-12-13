@@ -6,7 +6,8 @@ export const tint=['#1064aa','#d04641','#009682','#9065cd','#bf7c22','#108aa6','
 export const className=k=>kinds[k]?.[0]||'线路'
 export const colors=k=>kinds[k]?.[1]||'#546884'
 export const playColor=t=>/^G/.test(t)?colors(0):/^C/.test(t)?colors(2):/^D/.test(t)?'#d95b28':colors(1)
-export const simple=(q)=>normal(q).replaceAll('贛','赣').replaceAll('廣','广').replaceAll('臺','台').replaceAll('鐵','铁').replaceAll('滬','沪').replaceAll('車','车').replaceAll('綫','线').replaceAll('線','线').replaceAll('國','国').replaceAll('廣','广').replaceAll('臺','台').replaceAll('灣','湾').replaceAll('澤','泽').replaceAll('驛','驿').replaceAll('門','门').replaceAll('橋','桥').replaceAll('銀','银').replaceAll('蘇','苏').replaceAll('馬','马').replaceAll('東','东').replaceAll('漢','汉').replaceAll('陽','阳').replaceAll('龍','龙').replace(/火车站$|車站$|站$/,'')
+const folded=(q)=>normal(q).replaceAll('贛','赣').replaceAll('廣','广').replaceAll('臺','台').replaceAll('鐵','铁').replaceAll('滬','沪').replaceAll('車','车').replaceAll('綫','线').replaceAll('線','线').replaceAll('國','国').replaceAll('廣','广').replaceAll('臺','台').replaceAll('灣','湾').replaceAll('澤','泽').replaceAll('驛','驿').replaceAll('門','门').replaceAll('橋','桥').replaceAll('銀','银').replaceAll('蘇','苏').replaceAll('馬','马').replaceAll('東','东').replaceAll('漢','汉').replaceAll('陽','阳').replaceAll('龍','龙').replace(/火车站$|車站$|站$/,'')
+export const simple=q=>typeof q==='string'&&/^[a-zA-Z0-9 ._/-]+$/.test(q)?q.toLowerCase().replace(/[^a-z0-9]+/g,''):folded(q)
 export const strip=q=>q.replace(/高速铁路|高速铁道|高速线|客运专线|客专线|高铁/g,'高速').replace(/铁路|鐵路/g,'线')
 const matchKey=v=>simple(v).replace(/[市省局]$/,'')
 const app=(map,key,id)=>{if(!key)return;if(!map.has(key))map.set(key,[]);map.get(key).push(id)}
@@ -61,7 +62,7 @@ export function prepare(cc,data){
   no.set(n,i)
   return n
  })
- byTrain.forEach(v=>v.sort(([a,i],[b,j])=>(t[a][2][2*i+1]%1440-t[b][2][2*j+1]%1440)||a-b))
+ // The station board orders its own matches by departure time.
  for(const [g,a] of reg)if(!regions.has(g))regions.set(g,[])
  if(!cn){
   for(const [b,a] of ops)comp.set(b,[...new Set(a.flatMap(i=>l[i][2]))])
